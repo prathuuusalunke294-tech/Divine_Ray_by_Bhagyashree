@@ -1,0 +1,2352 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DIVINE RAY by Bhagyashree | Luxury Women's Boutique — Akola</title>
+  <meta name="description" content="Divine Ray by Bhagyashree — Affordable luxury women's boutique at Jawahar Nagar Square, Akola. Assamese Silk, Chanderi & Net Sarees, Jaipur Cotton Suits, Kurta Sets, Satin Formal Shirts & Contemporary Wear." />
+
+  <!-- Google Fonts: Cormorant Garamond (Luxury Editorial Serif) & Plus Jakarta Sans (Refined UI Sans) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ivory: '#FAF7F2',
+            obsidian: '#14110F',
+            garnet: '#5A1E2B',
+            garnetDark: '#3E121C',
+            gold: '#C5A059',
+            goldLight: '#DFC286',
+            sand: '#EAE3D7',
+            sandLight: '#F3EFE8',
+            charcoal: '#2A2522'
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif']
+          },
+          boxShadow: {
+            luxury: '0 20px 50px -15px rgba(20, 17, 15, 0.12)',
+            goldGlow: '0 8px 30px -6px rgba(197, 160, 89, 0.35)'
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Custom Luxury Styles, Animations & Accessibility Modes -->
+  <style>
+    :root {
+      --bg-ivory: #FAF7F2;
+      --text-obsidian: #14110F;
+      --accent-garnet: #5A1E2B;
+      --accent-gold: #C5A059;
+      --border-sand: #EAE3D7;
+    }
+
+    body {
+      background-color: var(--bg-ivory);
+      color: var(--text-obsidian);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Typography helpers */
+    .font-editorial {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    /* Route Fade & Rise Transition */
+    @keyframes fadeRise {
+      0% {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .page-enter {
+      animation: fadeRise 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Champagne Gold Marquee */
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marqueeScroll 32s linear infinite;
+    }
+    .marquee-track:hover {
+      animation-play-state: paused;
+    }
+
+    /* Luxury Silk Fallback Card Texture */
+    .silk-fallback {
+      background:
+        radial-gradient(circle at 20% 20%, rgba(223, 194, 134, 0.28) 0%, transparent 55%),
+        radial-gradient(circle at 80% 80%, rgba(90, 30, 43, 0.35) 0%, transparent 60%),
+        linear-gradient(135deg, #1E1815 0%, #34161E 52%, #14110F 100%);
+    }
+
+    /* Subtle Gold Shimmer Button */
+    .btn-luxury {
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+    .btn-luxury::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
+      transition: left 0.55s ease;
+    }
+    .btn-luxury:hover::after {
+      left: 140%;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FAF7F2;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C5A059;
+      border-radius: 999px;
+    }
+
+    /* Accessibility: Font Size Scaling */
+    html.a11y-font-lg { font-size: 112.5%; }
+    html.a11y-font-xl { font-size: 125%; }
+
+    /* Accessibility: High Contrast Mode */
+    html.a11y-high-contrast body {
+      background-color: #FFFFFF !important;
+      color: #000000 !important;
+    }
+    html.a11y-high-contrast .bg-ivory,
+    html.a11y-high-contrast .bg-sandLight,
+    html.a11y-high-contrast .bg-white {
+      background-color: #FFFFFF !important;
+      color: #000000 !important;
+    }
+    html.a11y-high-contrast .bg-obsidian,
+    html.a11y-high-contrast .bg-garnet {
+      background-color: #000000 !important;
+      color: #FFFFFF !important;
+    }
+    html.a11y-high-contrast .border-sand,
+    html.a11y-high-contrast .border-gold\/30 {
+      border-color: #000000 !important;
+    }
+    html.a11y-high-contrast .text-gold,
+    html.a11y-high-contrast .text-garnet {
+      color: #000000 !important;
+      text-decoration: underline;
+    }
+    html.a11y-high-contrast .bg-obsidian .text-gold,
+    html.a11y-high-contrast .bg-obsidian .text-goldLight,
+    html.a11y-high-contrast .bg-garnet .text-goldLight {
+      color: #FFD700 !important;
+    }
+
+    /* Accessibility: Reduced Motion */
+    html.a11y-reduced-motion *,
+    html.a11y-reduced-motion *::before,
+    html.a11y-reduced-motion *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+
+    /* Focus Visible Ring for Keyboard Navigation */
+    :focus-visible {
+      outline: 2px solid #C5A059;
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-garnet selection:text-ivory">
+
+  <!-- Skip to Content Link for Screen Readers & Keyboard Users -->
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:bg-obsidian focus:text-goldLight focus:px-4 focus:py-2 focus:rounded-lg">
+    Skip to main content
+  </a>
+
+  <!-- Top Luxury Announcement Bar -->
+  <div class="bg-obsidian text-ivory text-xs tracking-widest uppercase py-2 px-4 text-center border-b border-gold/25">
+    <span class="text-goldLight font-medium">Complimentary Store Pickup</span> at Jawahar Nagar Square, Akola &nbsp;•&nbsp; Use code <span class="text-goldLight font-semibold">DIVINE10</span> for 10% Off
+  </div>
+
+  <!-- Sticky Navigation Header -->
+  <header class="sticky top-0 z-40 bg-ivory/95 backdrop-blur-md border-b border-sand transition-all">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-20">
+        <!-- Mobile Menu Button -->
+        <button id="mobile-menu-btn" aria-label="Open navigation menu" aria-expanded="false" class="lg:hidden p-2.5 rounded-xl text-obsidian hover:bg-sand/60 transition">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+          </svg>
+        </button>
+
+        <!-- Brand Wordmark -->
+        <a href="#home" class="flex flex-col items-center lg:items-start group">
+          <span class="font-editorial text-2xl sm:text-3xl font-semibold tracking-[0.14em] text-obsidian group-hover:text-garnet transition">
+            DIVINE RAY
+          </span>
+          <span class="text-[10px] sm:text-[11px] tracking-[0.28em] uppercase text-gold -mt-1 font-medium">
+            by Bhagyashree
+          </span>
+        </a>
+
+        <!-- Desktop Navigation Links -->
+        <nav aria-label="Main Navigation" class="hidden lg:flex items-center space-x-8 text-xs font-medium tracking-[0.16em] uppercase">
+          <a href="#home" data-nav="home" class="nav-link py-2 text-obsidian/80 hover:text-garnet transition border-b-2 border-transparent">Home</a>
+          <a href="#shop" data-nav="shop" class="nav-link py-2 text-obsidian/80 hover:text-garnet transition border-b-2 border-transparent">Collections</a>
+          <a href="#services" data-nav="services" class="nav-link py-2 text-obsidian/80 hover:text-garnet transition border-b-2 border-transparent">Services</a>
+          <a href="#boutique" data-nav="boutique" class="nav-link py-2 text-obsidian/80 hover:text-garnet transition border-b-2 border-transparent">Our Boutique</a>
+          <a href="#account" data-nav="account" class="nav-link py-2 text-obsidian/80 hover:text-garnet transition border-b-2 border-transparent">Account</a>
+          <a href="#admin" data-nav="admin" class="nav-link py-2 text-garnet hover:text-obsidian transition border-b-2 border-transparent flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-gold"></span> Admin Desk
+          </a>
+        </nav>
+
+        <!-- Header Action Icons -->
+        <div class="flex items-center space-x-2 sm:space-x-3">
+          <!-- Account Icon -->
+          <a href="#account" aria-label="Customer Account" class="p-2.5 rounded-xl text-obsidian hover:bg-sand/60 transition relative" title="Account & Wishlist">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+            </svg>
+            <span id="nav-user-dot" class="hidden absolute top-2 right-2 w-2 h-2 rounded-full bg-emerald-600 ring-2 ring-ivory"></span>
+          </a>
+
+          <!-- Shopping Bag Trigger -->
+          <button id="open-bag-btn" aria-label="Open Shopping Bag" class="flex items-center gap-2 bg-obsidian text-ivory hover:bg-garnet px-3.5 sm:px-4 py-2.5 rounded-full transition shadow-sm">
+            <svg class="w-4 h-4 text-goldLight" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z" />
+            </svg>
+            <span class="text-xs font-medium tracking-wider uppercase hidden sm:inline">Bag</span>
+            <span id="bag-count-badge" class="bg-gold text-obsidian text-[11px] font-bold px-1.5 py-0.5 rounded-full min-w-[20px] text-center">0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-menu" class="hidden lg:hidden bg-ivory border-t border-sand px-6 py-5 space-y-3 shadow-luxury">
+      <a href="#home" class="mobile-nav-link block py-2 text-sm uppercase tracking-widest font-medium text-obsidian hover:text-garnet">Home</a>
+      <a href="#shop" class="mobile-nav-link block py-2 text-sm uppercase tracking-widest font-medium text-obsidian hover:text-garnet">Collections</a>
+      <a href="#services" class="mobile-nav-link block py-2 text-sm uppercase tracking-widest font-medium text-obsidian hover:text-garnet">Services & Styling</a>
+      <a href="#boutique" class="mobile-nav-link block py-2 text-sm uppercase tracking-widest font-medium text-obsidian hover:text-garnet">Our Boutique (Akola)</a>
+      <a href="#account" class="mobile-nav-link block py-2 text-sm uppercase tracking-widest font-medium text-obsidian hover:text-garnet">Customer Account</a>
+      <a href="#admin" class="mobile-nav-link block py-2 text-sm uppercase tracking-widest font-semibold text-garnet">Admin Desk</a>
+    </div>
+  </header>
+
+  <!-- Main Dynamic SPA Content Container -->
+  <main id="main-content" class="flex-1 w-full"></main>
+
+  <!-- Luxury Footer -->
+  <footer class="bg-obsidian text-ivory/85 border-t border-gold/25 mt-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
+      <!-- Brand Column -->
+      <div class="space-y-4">
+        <div>
+          <h2 class="font-editorial text-3xl text-ivory tracking-[0.14em]">DIVINE RAY</h2>
+          <p class="text-[11px] uppercase tracking-[0.28em] text-goldLight">by Bhagyashree</p>
+        </div>
+        <p class="text-sm text-ivory/70 leading-relaxed">
+          Akola's premier women's fashion destination. Curating Assamese Silk, Chanderi & Net Sarees, Jaipur Cotton Suits, and contemporary workwear at accessible luxury prices.
+        </p>
+        <a href="https://www.instagram.com/divineray_by_bhagyashree" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-xs uppercase tracking-widest text-goldLight hover:text-white transition pt-1">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+          @divineray_by_bhagyashree
+        </a>
+      </div>
+
+      <!-- Explore -->
+      <div>
+        <h3 class="text-xs uppercase tracking-[0.2em] text-goldLight font-semibold mb-4">Collections</h3>
+        <ul class="space-y-2.5 text-sm text-ivory/75">
+          <li><a href="#shop" onclick="window.setShopFilter('Sarees')" class="hover:text-goldLight transition">Heritage & Silk Sarees</a></li>
+          <li><a href="#shop" onclick="window.setShopFilter('Ethnic & Suits')" class="hover:text-goldLight transition">Jaipur & Chanderi Suits</a></li>
+          <li><a href="#shop" onclick="window.setShopFilter('Western & Workwear')" class="hover:text-goldLight transition">Satin & Crepe Workwear</a></li>
+          <li><a href="#shop" onclick="window.setShopFilter('Casual & Co-Ords')" class="hover:text-goldLight transition">Co-Ords, Tunics & Tees</a></li>
+        </ul>
+      </div>
+
+      <!-- Concierge -->
+      <div>
+        <h3 class="text-xs uppercase tracking-[0.2em] text-goldLight font-semibold mb-4">Boutique Concierge</h3>
+        <ul class="space-y-2.5 text-sm text-ivory/75">
+          <li><a href="#services" class="hover:text-goldLight transition">Personal Styling (Akola)</a></li>
+          <li><a href="#services" class="hover:text-goldLight transition">Live Video Shopping</a></li>
+          <li><a href="#account" class="hover:text-goldLight transition">Track Your Order</a></li>
+          <li><a href="#admin" class="hover:text-goldLight transition">Store Admin Desk</a></li>
+        </ul>
+      </div>
+
+      <!-- Flagship Store -->
+      <div>
+        <h3 class="text-xs uppercase tracking-[0.2em] text-goldLight font-semibold mb-4">Visit Our Flagship</h3>
+        <p class="text-sm text-ivory/80 leading-relaxed">
+          Divine Ray by Bhagyashree<br />
+          Jawahar Nagar Square,<br />
+          Akola, Maharashtra 444001
+        </p>
+        <p class="text-xs text-goldLight mt-3 uppercase tracking-wider">Open Daily: 10:30 AM – 9:00 PM</p>
+      </div>
+    </div>
+
+    <div class="border-t border-ivory/10 py-5 px-4 text-center text-xs text-ivory/55">
+      © 2026 Divine Ray by Bhagyashree, Akola. Crafted with grace. All rights reserved.
+    </div>
+  </footer>
+
+  <!-- Slide-Over Shopping Bag Drawer -->
+  <div id="bag-drawer-backdrop" class="hidden fixed inset-0 z-50 bg-obsidian/60 backdrop-blur-xs transition-opacity" aria-hidden="true"></div>
+  <aside id="bag-drawer" aria-label="Shopping Bag" class="fixed top-0 right-0 z-50 h-full w-full max-w-md bg-ivory shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="flex items-center justify-between px-6 py-5 border-b border-sand bg-white">
+      <div>
+        <h2 class="font-editorial text-2xl font-semibold text-obsidian">Your Shopping Bag</h2>
+        <p id="bag-drawer-subtitle" class="text-xs text-obsidian/60">0 items selected</p>
+      </div>
+      <button id="close-bag-btn" aria-label="Close shopping bag" class="p-2 rounded-full hover:bg-sand/60 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+      </button>
+    </div>
+
+    <!-- Bag Content Container -->
+    <div id="bag-drawer-body" class="flex-1 overflow-y-auto px-6 py-5 space-y-5"></div>
+
+    <!-- Bag Footer / Checkout Summary -->
+    <div id="bag-drawer-footer" class="border-t border-sand bg-white px-6 py-5 space-y-3"></div>
+  </aside>
+
+  <!-- Quick View Product Modal -->
+  <div id="quickview-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-obsidian/70 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="qv-title">
+    <div class="bg-ivory rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl border border-gold/30 max-h-[92vh] flex flex-col md:flex-row relative">
+      <button id="close-qv-btn" aria-label="Close Quick View" class="absolute top-3 right-3 z-10 bg-ivory/90 hover:bg-obsidian hover:text-ivory p-2 rounded-full transition shadow">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+      </button>
+      <div id="qv-content" class="w-full flex flex-col md:flex-row overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Floating Accessibility Control Suite -->
+  <div class="fixed bottom-5 left-5 z-40">
+    <button id="a11y-toggle-btn" aria-label="Accessibility Controls" aria-expanded="false" class="bg-obsidian text-goldLight hover:bg-garnet p-3.5 rounded-full shadow-luxury border border-gold/40 transition flex items-center justify-center" title="Accessibility Suite">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM5.25 7.5h13.5m-6.75 0v5.25m0 0l-3.25 6.75m3.25-6.75l3.25 6.75" />
+      </svg>
+    </button>
+    <div id="a11y-panel" class="hidden absolute bottom-16 left-0 w-72 bg-white border border-sand rounded-2xl shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-sand pb-2.5">
+        <h3 class="font-editorial text-lg font-semibold text-obsidian">Accessibility Suite</h3>
+        <button id="a11y-reset-btn" class="text-xs text-garnet underline hover:text-obsidian">Reset</button>
+      </div>
+      <!-- Font Size -->
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-obsidian/70 mb-2">Text Size</p>
+        <div class="grid grid-cols-3 gap-2">
+          <button data-a11y-font="normal" class="a11y-font-btn py-1.5 text-xs rounded-lg border border-sand hover:border-gold font-medium">Normal</button>
+          <button data-a11y-font="lg" class="a11y-font-btn py-1.5 text-xs rounded-lg border border-sand hover:border-gold font-medium">Large</button>
+          <button data-a11y-font="xl" class="a11y-font-btn py-1.5 text-xs rounded-lg border border-sand hover:border-gold font-medium">XL</button>
+        </div>
+      </div>
+      <!-- Toggles -->
+      <div class="space-y-2.5">
+        <label class="flex items-center justify-between cursor-pointer text-sm">
+          <span>High Contrast Mode</span>
+          <input id="a11y-contrast-toggle" type="checkbox" class="w-4 h-4 accent-garnet rounded" />
+        </label>
+        <label class="flex items-center justify-between cursor-pointer text-sm">
+          <span>Reduced Motion</span>
+          <input id="a11y-motion-toggle" type="checkbox" class="w-4 h-4 accent-garnet rounded" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Stack -->
+  <div id="toast-container" aria-live="polite" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION JAVASCRIPT (PythonAnywhere-Ready Architecture + SPA)      -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * =========================================================================
+     * 1. CENTRALIZED API SERVICE (PYTHONANYWHERE FLASK READY)
+     * =========================================================================
+     * When deploying your Flask backend on PythonAnywhere:
+     *   1. Set BASE_URL = "https://yourusername.pythonanywhere.com/api"
+     *   2. Uncomment the fetch() blocks inside each method.
+     * By default (BASE_URL === ""), the platform runs seamlessly in rich
+     * localStorage Demo Mode for GitHub Pages and instant preview.
+     */
+    const ApiService = {
+      BASE_URL: "", // e.g., "https://divineray.pythonanywhere.com/api"
+      STORAGE_KEY: "divine_ray_boutique_state_v1",
+
+      getDefaultState() {
+        return {
+          products: [
+            {
+              id: "DR-P01",
+              name: "Assamese Silk Heritage Saree",
+              category: "Sarees",
+              price: 2499,
+              stock: 8,
+              fabric: "Pure Assamese Muga-Blend Silk",
+              care: "Dry clean only. Store wrapped in muslin cloth.",
+              tag: "Signature",
+              sizes: ["Free Size"],
+              description: "Lustrous golden-ivory Assamese silk weave accented with traditional motifs and a rich zari pallu. Crafted for weddings and auspicious celebrations.",
+              image: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+              id: "DR-P02",
+              name: "Royal Chanderi Zari Saree",
+              category: "Sarees",
+              price: 1899,
+              stock: 12,
+              fabric: "Handwoven Chanderi Silk Cotton",
+              care: "Gentle dry clean recommended.",
+              tag: "Bestseller",
+              sizes: ["Free Size"],
+              description: "Feather-light Chanderi drape with delicate gold zari butis and an heirloom border. Effortless elegance from morning pujas to evening receptions.",
+              image: "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+              id: "DR-P03",
+              name: "Midnight Embroidered Net Saree",
+              category: "Sarees",
+              price: 1599,
+              stock: 10,
+              fabric: "Soft Butterfly Net with Sequin Work",
+              care: "Dry clean only. Steam iron on low.",
+              tag: "Evening Edit",
+              sizes: ["Free Size"],
+              description: "Sheer midnight-toned net saree adorned with fine champagne threadwork and subtle shimmer, paired with a matching unstitched satin blouse piece.",
+              image: "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+              id: "DR-P04",
+              name: "Handloom Pure Cotton Saree",
+              category: "Sarees",
+              price: 1099,
+              stock: 18,
+              fabric: "100% Breathable Mulmul Cotton",
+              care: "Gentle cold hand wash separately.",
+              tag: "Everyday Grace",
+              sizes: ["Free Size"],
+              description: "Airy, crisp handloom cotton saree designed for Akola's warm afternoons. Features subtle woven temple borders for refined daily and office wear.",
+              image: "https://images.unsplash.com/photo-1610030469668-8e9f641aaf27?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+              id: "DR-P05",
+              name: "Pink City Jaipur Cotton Suit Set",
+              category: "Ethnic & Suits",
+              price: 1299,
+              stock: 15,
+              fabric: "Pure Jaipur Sanganeri Cotton",
+              care: "Cold hand wash in mild detergent.",
+              tag: "Bestseller",
+              sizes: ["S", "M", "L", "XL"],
+              description: "Three-piece handblock-printed Jaipur cotton kurta, straight pants, and breezy kota dupatta finished with delicate gota patti edging.",
+              image: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+              id: "DR-P06",
+              name: "Ivory Chanderi Festive Suit Set",
+              category: "Ethnic & Suits",
+              price: 1999,
+              stock: 9,
+              fabric: "Chanderi Silk with Cotton Lining",
+              care: "Dry clean recommended.",
+              tag: "Festive",
+              sizes: ["S", "M", "L", "XL"],
+              description: "Regal warm-ivory Chanderi kurta featuring antique gold neckline embroidery, tailored trousers, and a scalloped organza-zari dupatta.",
+              image: "https://images.unsplash.com/photo-1583391733981-8b530b760347?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+              id: "DR-P07",
+              name: "Embroidered Silk-Blend Kurta Set",
+              category: "Ethnic & Suits",
+              price: 1399,
+              stock: 14,
+              fabric: "Viscose Silk Blend",
+              care: "Gentle wash or dry clean.",
+              tag: "New Arrival",
+              sizes: ["S", "M", "L", "XL"],
+              description: "Jewel-toned kurta set with fine zari yoke detailing and relaxed palazzo trousers—crafted for intimate dinners and festive gatherings.",
+              image: "https://images.unsplash.com/photo-1614252369475-531eba835eb1?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+              id: "DR-P08",
+              name: "Champagne Satin Formal Shirt",
+              category: "Western & Workwear",
+              price: 899,
+              stock: 20,
+              fabric: "Liquid-Drape Italian Satin",
+              care: "Gentle cold wash. Steam only.",
+              tag: "Bestseller",
+              sizes: ["S", "M", "L", "XL"],
+              description: "Fluid champagne-gold satin button-down with a crisp collar and pearl-finish cuffs. Transitions seamlessly from boardroom to evening dinner.",
+              image: "https://images.unsplash.com/photo-1598554747436-c9293d6a588f?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+              id: "DR-P09",
+              name: "Ivory Crepe Tailored Formal Shirt",
+              category: "Western & Workwear",
+              price: 849,
+              stock: 16,
+              fabric: "Wrinkle-Resistant Moss Crepe",
+              care: "Machine wash cold on gentle cycle.",
+              tag: "Workwear",
+              sizes: ["S", "M", "L", "XL"],
+              description: "Structured yet breathable ivory crepe formal shirt with concealed placket for a clean, executive silhouette all day long.",
+              image: "https://images.unsplash.com/photo-1551163943-3f6a855d1153?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+              id: "DR-P10",
+              name: "High-Waist Tailored Pleated Trousers",
+              category: "Western & Workwear",
+              price: 1099,
+              stock: 17,
+              fabric: "Premium Poly-Viscose Twill",
+              care: "Machine wash cold. Medium iron.",
+              tag: "Essential",
+              sizes: ["S", "M", "L", "XL"],
+              description: "Elongating high-rise pleated trousers with a tailored straight leg and deep pockets. Pairs effortlessly with our satin and crepe shirts.",
+              image: "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+              id: "DR-P11",
+              name: "Resort Luxe Co-Ord Set",
+              category: "Casual & Co-Ords",
+              price: 1499,
+              stock: 11,
+              fabric: "Linen-Cotton Blend",
+              care: "Cold hand wash. Line dry in shade.",
+              tag: "Trending",
+              sizes: ["S", "M", "L", "XL"],
+              description: "Relaxed-fit button shirt paired with wide-leg elasticated trousers in a muted botanical print—effortless luxury for brunches and getaways.",
+              image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+              id: "DR-P12",
+              name: "Urban Minimalist Oversized T-Shirt",
+              category: "Casual & Co-Ords",
+              price: 599,
+              stock: 25,
+              fabric: "220 GSM Combed French Terry Cotton",
+              care: "Machine wash cold inside-out.",
+              tag: "Street Luxe",
+              sizes: ["S", "M", "L", "XL"],
+              description: "Drop-shoulder oversized tee in heavyweight breathable cotton with a refined ribbed neckline and clean minimalist drape.",
+              image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+              id: "DR-P13",
+              name: "Everyday Luxe Soft Cotton T-Shirt",
+              category: "Casual & Co-Ords",
+              price: 449,
+              stock: 30,
+              fabric: "100% Bio-Washed Supima-Feel Cotton",
+              care: "Machine wash cold.",
+              tag: "Everyday",
+              sizes: ["S", "M", "L", "XL"],
+              description: "Ultra-soft regular-fit crew neck tee tailored for a flattering everyday silhouette. A staple for layering or effortless casual styling.",
+              image: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+              id: "DR-P14",
+              name: "Artisanal Block-Print Tunic",
+              category: "Casual & Co-Ords",
+              price: 799,
+              stock: 14,
+              fabric: "Pure Cambric Cotton",
+              care: "Gentle cold wash.",
+              tag: "Artisanal",
+              sizes: ["S", "M", "L", "XL"],
+              description: "Breezy A-line tunic featuring delicate wooden-button detailing and subtle artisanal prints. Ideal with trousers or denim.",
+              image: "https://images.unsplash.com/photo-1485968579580-b6d095142e6e?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+              id: "DR-P15",
+              name: "Chic Ribbed Crop Top",
+              category: "Casual & Co-Ords",
+              price: 499,
+              stock: 22,
+              fabric: "Stretch Cotton Rib Knit",
+              care: "Gentle machine wash.",
+              tag: "Chic",
+              sizes: ["S", "M", "L", "XL"],
+              description: "Sculpted square-neck ribbed crop top designed to pair with high-waist pleated trousers or layered under tailored blazers.",
+              image: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=800&q=80"
+            }
+          ],
+          users: [
+            {
+              id: "USR-101",
+              name: "Ananya Deshmukh",
+              email: "ananya@example.com",
+              password: "password123",
+              phone: "+91 98230 44120",
+              address: "Civil Lines, Near Nehru Park, Akola, Maharashtra 444001",
+              wishlist: ["DR-P01", "DR-P08"]
+            }
+          ],
+          orders: [
+            {
+              id: "DR-2041",
+              userId: "USR-101",
+              customerName: "Ananya Deshmukh",
+              email: "ananya@example.com",
+              phone: "+91 98230 44120",
+              address: "Civil Lines, Near Nehru Park, Akola, Maharashtra 444001",
+              deliveryMethod: "Store Pickup (Jawahar Nagar Square, Akola)",
+              paymentMethod: "UPI",
+              items: [
+                { productId: "DR-P02", name: "Royal Chanderi Zari Saree", size: "Free Size", qty: 1, price: 1899 },
+                { productId: "DR-P08", name: "Champagne Satin Formal Shirt", size: "M", qty: 1, price: 899 }
+              ],
+              subtotal: 2798,
+              discount: 280,
+              shipping: 0,
+              total: 2518,
+              status: "Confirmed",
+              createdAt: "2026-12-05 04:15 PM"
+            },
+            {
+              id: "DR-2042",
+              userId: "GUEST",
+              customerName: "Snehal Kulkarni",
+              email: "snehal.k@example.com",
+              phone: "+91 97651 88210",
+              address: "Ramdaspeth, Akola, Maharashtra 444001",
+              deliveryMethod: "Pan-India Delivery",
+              paymentMethod: "Cash on Delivery",
+              items: [
+                { productId: "DR-P05", name: "Pink City Jaipur Cotton Suit Set", size: "L", qty: 1, price: 1299 }
+              ],
+              subtotal: 1299,
+              discount: 0,
+              shipping: 79,
+              total: 1378,
+              status: "Pending",
+              createdAt: "2026-12-07 11:30 AM"
+            }
+          ],
+          appointments: [
+            {
+              id: "APT-301",
+              userId: "USR-101",
+              name: "Ananya Deshmukh",
+              email: "ananya@example.com",
+              phone: "+91 98230 44120",
+              service: "Bridal / Festive Trousseau Curation",
+              date: "2026-12-12",
+              time: "05:00 PM",
+              notes: "Looking for Assamese silk & Chanderi sarees for a family wedding.",
+              status: "Pending"
+            }
+          ],
+          inquiries: [
+            {
+              id: "INQ-401",
+              name: "Meera Joshi",
+              email: "meera.j@example.com",
+              phone: "+91 94221 77601",
+              message: "Do you offer custom blouse stitching for Chanderi sarees ordered online?",
+              date: "2026-12-06",
+              status: "Pending"
+            }
+          ],
+          cart: [],
+          currentUserId: null,
+          isAdmin: false
+        };
+      },
+
+      loadState() {
+        try {
+          const raw = localStorage.getItem(this.STORAGE_KEY);
+          if (!raw) {
+            const initial = this.getDefaultState();
+            this.saveState(initial);
+            return initial;
+          }
+          return JSON.parse(raw);
+        } catch (err) {
+          console.error("State load error:", err);
+          return this.getDefaultState();
+        }
+      },
+
+      saveState(state) {
+        try {
+          localStorage.setItem(this.STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error("State save error:", err);
+        }
+      },
+
+      // Example async wrappers ready for PythonAnywhere Flask REST API
+      async createOrder(orderPayload) {
+        if (this.BASE_URL) {
+          const res = await fetch(`${this.BASE_URL}/orders`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(orderPayload)
+          });
+          return res.json();
+        }
+        AppState.orders.unshift(orderPayload);
+        // Decrement stock
+        orderPayload.items.forEach(item => {
+          const prod = AppState.products.find(p => p.id === item.productId);
+          if (prod) prod.stock = Math.max(0, prod.stock - item.qty);
+        });
+        this.saveState(AppState);
+        return orderPayload;
+      },
+
+      async updateOrderStatus(orderId, newStatus) {
+        if (this.BASE_URL) {
+          await fetch(`${this.BASE_URL}/orders/${orderId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: newStatus })
+          });
+        }
+        const order = AppState.orders.find(o => o.id === orderId);
+        if (order) order.status = newStatus;
+        this.saveState(AppState);
+      }
+    };
+
+    // Global Reactive Application State
+    let AppState = ApiService.loadState();
+
+    // UI Transient Filters
+    const ShopUI = {
+      search: "",
+      category: "All",
+      maxPrice: 3000,
+      sort: "featured"
+    };
+
+    const BagUI = {
+      couponCode: "",
+      discountPercent: 0,
+      deliveryMethod: "pickup", // 'pickup' | 'delivery'
+      paymentMethod: "UPI",
+      checkoutOpen: false
+    };
+
+    /**
+     * =========================================================================
+     * 2. UTILITIES: CURRENCY, TOASTS, IMAGE FALLBACK, STATUS BADGES
+     * =========================================================================
+     */
+    const formatINR = (amount) => "₹" + Number(amount || 0).toLocaleString("en-IN");
+
+    function showToast(message, type = "success") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const styles = type === "error"
+        ? "bg-garnet text-ivory border-gold/40"
+        : "bg-obsidian text-ivory border-gold/50";
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-luxury text-sm ${styles} page-enter`;
+      toast.innerHTML = `
+        <span class="w-2 h-2 rounded-full ${type === "error" ? "bg-rose-400" : "bg-goldLight"} shrink-0"></span>
+        <span class="flex-1">${message}</span>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(8px)";
+        toast.style.transition = "all 0.3s ease";
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // Automatic Luxury Silk Editorial Fallback for any broken image
+    window.handleImageError = function(imgEl, title, category) {
+      const wrapper = imgEl.parentElement;
+      if (!wrapper) return;
+      imgEl.style.display = "none";
+      if (wrapper.querySelector(".silk-fallback-card")) return;
+      const fallback = document.createElement("div");
+      fallback.className = "silk-fallback-card silk-fallback w-full h-full flex flex-col items-center justify-center p-6 text-center select-none";
+      fallback.innerHTML = `
+        <div class="w-14 h-14 rounded-full border border-gold/60 flex items-center justify-center mb-3">
+          <span class="font-editorial text-2xl text-goldLight tracking-widest">DR</span>
+        </div>
+        <span class="text-[10px] uppercase tracking-[0.25em] text-goldLight/90 mb-1">${category || "Divine Ray"}</span>
+        <span class="font-editorial text-lg text-ivory/95 leading-snug">${title || "Signature Edition"}</span>
+      `;
+      wrapper.appendChild(fallback);
+    };
+
+    function getStatusBadge(status) {
+      const map = {
+        Pending: "bg-amber-100 text-amber-900 border-amber-300",
+        Confirmed: "bg-blue-100 text-blue-900 border-blue-300",
+        Packed: "bg-indigo-100 text-indigo-900 border-indigo-300",
+        Dispatched: "bg-purple-100 text-purple-900 border-purple-300",
+        Delivered: "bg-emerald-100 text-emerald-900 border-emerald-300",
+        Completed: "bg-emerald-100 text-emerald-900 border-emerald-300",
+        Cancelled: "bg-rose-100 text-rose-900 border-rose-300"
+      };
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${map[status] || "bg-sand text-obsidian border-sand"}">${status}</span>`;
+    }
+
+    function getCurrentUser() {
+      if (!AppState.currentUserId) return null;
+      return AppState.users.find(u => u.id === AppState.currentUserId) || null;
+    }
+
+    function updateHeaderIndicators() {
+      const count = AppState.cart.reduce((sum, item) => sum + item.qty, 0);
+      document.getElementById("bag-count-badge").textContent = count;
+      const userDot = document.getElementById("nav-user-dot");
+      if (getCurrentUser()) {
+        userDot.classList.remove("hidden");
+      } else {
+        userDot.classList.add("hidden");
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 3. SHARED PRODUCT CARD COMPONENT
+     * =========================================================================
+     */
+    function renderProductCard(product) {
+      const user = getCurrentUser();
+      const isWishlisted = user && user.wishlist && user.wishlist.includes(product.id);
+      const outOfStock = product.stock <= 0;
+
+      return `
+        <article class="group bg-white rounded-2xl border border-sand overflow-hidden shadow-xs hover:shadow-luxury transition-all duration-300 flex flex-col">
+          <div class="relative aspect-[3/4] overflow-hidden bg-sandLight">
+            <img
+              src="${product.image}"
+              alt="${product.name}"
+              loading="lazy"
+              onerror="handleImageError(this, '${product.name.replace(/'/g, "\\'")}', '${product.category}')"
+              class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+            />
+            <!-- Tag Badge -->
+            ${product.tag ? `<span class="absolute top-3 left-3 bg-obsidian/85 backdrop-blur-xs text-goldLight text-[10px] uppercase tracking-[0.18em] px-2.5 py-1 rounded-full">${product.tag}</span>` : ""}
+            <!-- Wishlist Heart -->
+            <button
+              onclick="toggleWishlist('${product.id}')"
+              aria-label="${isWishlisted ? "Remove from wishlist" : "Add to wishlist"}"
+              class="absolute top-3 right-3 w-9 h-9 rounded-full bg-ivory/90 hover:bg-white flex items-center justify-center shadow transition"
+            >
+              <svg class="w-4 h-4 ${isWishlisted ? "text-garnet fill-garnet" : "text-obsidian"}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+              </svg>
+            </button>
+            <!-- Quick View Overlay Button -->
+            <div class="absolute inset-x-3 bottom-3 opacity-95 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-300">
+              <button onclick="openQuickView('${product.id}')" class="w-full bg-ivory/95 hover:bg-obsidian hover:text-goldLight text-obsidian text-xs uppercase tracking-[0.16em] font-semibold py-2.5 rounded-xl shadow transition">
+                Quick View
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
+            <div>
+              <p class="text-[11px] uppercase tracking-[0.18em] text-gold font-medium">${product.category}</p>
+              <h3 class="font-editorial text-xl font-semibold text-obsidian mt-0.5 leading-snug group-hover:text-garnet transition">
+                <button onclick="openQuickView('${product.id}')" class="text-left">${product.name}</button>
+              </h3>
+              <p class="text-xs text-obsidian/60 mt-1 line-clamp-1">${product.fabric}</p>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-sand/70">
+              <div>
+                <span class="text-base font-bold text-obsidian">${formatINR(product.price)}</span>
+                ${outOfStock ? `<span class="block text-[10px] text-rose-700 font-semibold uppercase">Out of Stock</span>` : `<span class="block text-[10px] text-obsidian/50">${product.stock} in boutique</span>`}
+              </div>
+              <button
+                ${outOfStock ? "disabled" : ""}
+                onclick="quickAddToBag('${product.id}')"
+                class="px-3.5 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition ${outOfStock ? "bg-sand text-obsidian/40 cursor-not-allowed" : "bg-obsidian text-ivory hover:bg-garnet"}"
+              >
+                + Bag
+              </button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * 4. PAGE RENDERERS (HASH-BASED SPA ROUTER)
+     * =========================================================================
+     */
+
+    // --- PAGE 1: HOME (#home) ---
+    function renderHomePage() {
+      const featured = AppState.products.slice(0, 4);
+      return `
+        <div class="page-enter">
+          <!-- Editorial Full-Bleed Hero -->
+          <section class="relative bg-obsidian text-ivory overflow-hidden">
+            <div class="absolute inset-0 opacity-40">
+              <img
+                src="https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1600&q=80"
+                alt="Divine Ray Luxury Ethnic Fashion"
+                onerror="handleImageError(this, 'Divine Ray by Bhagyashree', 'Akola Flagship')"
+                class="w-full h-full object-cover object-center"
+              />
+            </div>
+            <div class="absolute inset-0 bg-gradient-to-r from-obsidian via-obsidian/85 to-garnet/40"></div>
+
+            <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 lg:py-36">
+              <div class="max-w-2xl space-y-6">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-ivory/10 border border-gold/40 text-goldLight text-xs uppercase tracking-[0.22em]">
+                  <span class="w-1.5 h-1.5 rounded-full bg-goldLight"></span>
+                  Jawahar Nagar Square, Akola
+                </div>
+                <h1 class="font-editorial text-4xl sm:text-6xl lg:text-7xl font-medium leading-[1.06] tracking-tight">
+                  Divine Ray <span class="italic text-goldLight font-normal">by Bhagyashree</span>
+                </h1>
+                <p class="font-editorial text-2xl sm:text-3xl text-ivory/90 italic">
+                  Grace Woven in Every Thread.
+                </p>
+                <p class="text-sm sm:text-base text-ivory/80 leading-relaxed max-w-xl">
+                  Discover Akola's finest destination for affordable luxury—from heirloom Assamese Silk, Chanderi & Net Sarees to Jaipur Cotton Suits, Italian-drape Satin Formal Shirts, and effortless Co-Ords.
+                </p>
+                <div class="flex flex-wrap items-center gap-4 pt-2">
+                  <a href="#shop" class="btn-luxury bg-gold hover:bg-goldLight text-obsidian font-semibold text-xs uppercase tracking-[0.2em] px-7 py-4 rounded-full shadow-goldGlow">
+                    Shop Collections
+                  </a>
+                  <a href="#services" class="bg-transparent hover:bg-ivory/10 text-ivory border border-ivory/40 font-medium text-xs uppercase tracking-[0.2em] px-7 py-4 rounded-full transition">
+                    Book Personal Styling
+                  </a>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Champagne Gold Scrolling Marquee -->
+          <div class="bg-garnet text-goldLight py-3.5 overflow-hidden border-y border-gold/35">
+            <div class="marquee-track text-xs uppercase tracking-[0.28em] font-medium">
+              <span class="mx-8">Assamese Silk</span> •
+              <span class="mx-8">Jaipur Cotton</span> •
+              <span class="mx-8">Chanderi Weaves</span> •
+              <span class="mx-8">Satin Formal Wear</span> •
+              <span class="mx-8">Jawahar Nagar Square, Akola</span> •
+              <span class="mx-8">Assamese Silk</span> •
+              <span class="mx-8">Jaipur Cotton</span> •
+              <span class="mx-8">Chanderi Weaves</span> •
+              <span class="mx-8">Satin Formal Wear</span> •
+              <span class="mx-8">Jawahar Nagar Square, Akola</span> •
+            </div>
+          </div>
+
+          <!-- Shop by Category Showcase -->
+          <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+            <div class="text-center max-w-2xl mx-auto mb-12">
+              <p class="text-xs uppercase tracking-[0.25em] text-gold font-semibold">Curated Edits</p>
+              <h2 class="font-editorial text-3xl sm:text-5xl text-obsidian mt-2">Shop by Category</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+              ${[
+                {
+                  title: "Heritage & Silk Sarees",
+                  subtitle: "Assamese Silk, Chanderi, Net & Handloom Cotton",
+                  filter: "Sarees",
+                  img: "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=800&q=80"
+                },
+                {
+                  title: "Ethnic & Suit Sets",
+                  subtitle: "Jaipur Cotton, Chanderi Festive & Kurta Sets",
+                  filter: "Ethnic & Suits",
+                  img: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=800&q=80"
+                },
+                {
+                  title: "Contemporary Western",
+                  subtitle: "Satin & Crepe Shirts, Trousers, Co-Ords & Tees",
+                  filter: "Western & Workwear",
+                  img: "https://images.unsplash.com/photo-1598554747436-c9293d6a588f?auto=format&fit=crop&w=800&q=80"
+                }
+              ].map(cat => `
+                <a href="#shop" onclick="window.setShopFilter('${cat.filter}')" class="group relative aspect-[4/5] rounded-2xl overflow-hidden shadow-luxury block">
+                  <img src="${cat.img}" alt="${cat.title}" onerror="handleImageError(this, '${cat.title}', 'Collection')" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                  <div class="absolute inset-0 bg-gradient-to-t from-obsidian/90 via-obsidian/30 to-transparent"></div>
+                  <div class="absolute bottom-6 left-6 right-6 text-ivory">
+                    <h3 class="font-editorial text-2xl sm:text-3xl font-medium">${cat.title}</h3>
+                    <p class="text-xs text-ivory/80 mt-1">${cat.subtitle}</p>
+                    <span class="inline-block mt-3 text-xs uppercase tracking-[0.2em] text-goldLight border-b border-goldLight pb-0.5">Explore Edit →</span>
+                  </div>
+                </a>
+              `).join("")}
+            </div>
+          </section>
+
+          <!-- Featured Bestsellers -->
+          <section class="bg-sandLight/70 border-y border-sand py-16 sm:py-20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+                <div>
+                  <p class="text-xs uppercase tracking-[0.25em] text-gold font-semibold">Most Loved in Akola</p>
+                  <h2 class="font-editorial text-3xl sm:text-5xl text-obsidian mt-1">Featured Bestsellers</h2>
+                </div>
+                <a href="#shop" class="text-xs uppercase tracking-[0.2em] font-semibold text-garnet hover:text-obsidian transition">
+                  View All ${AppState.products.length} Pieces →
+                </a>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                ${featured.map(renderProductCard).join("")}
+              </div>
+            </div>
+          </section>
+
+          <!-- Boutique Experience Highlight Bar -->
+          <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              ${[
+                { title: "Affordable Luxury", desc: "Boutique-grade silks, cottons & tailoring starting at just ₹449." },
+                { title: "Live Video Shopping", desc: "Shop our Akola racks live on WhatsApp & Instagram Video." },
+                { title: "Free Store Pickup", desc: "Order online and collect at Jawahar Nagar Square, Akola." },
+                { title: "Custom Alterations", desc: "Bespoke blouse stitching & tailored fitting concierge." }
+              ].map(item => `
+                <div class="bg-white border border-sand rounded-2xl p-6 text-center space-y-2 shadow-xs">
+                  <div class="w-10 h-10 mx-auto rounded-full bg-ivory border border-gold/40 flex items-center justify-center text-garnet font-editorial text-lg font-bold">✦</div>
+                  <h3 class="font-editorial text-xl font-semibold text-obsidian">${item.title}</h3>
+                  <p class="text-xs text-obsidian/70 leading-relaxed">${item.desc}</p>
+                </div>
+              `).join("")}
+            </div>
+          </section>
+
+          <!-- Instagram Gallery Banner -->
+          <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8">
+            <div class="bg-obsidian text-ivory rounded-3xl p-8 sm:p-12 relative overflow-hidden border border-gold/30 flex flex-col lg:flex-row items-center justify-between gap-8">
+              <div class="space-y-3 text-center lg:text-left max-w-xl">
+                <p class="text-xs uppercase tracking-[0.25em] text-goldLight">Join Our Community</p>
+                <h2 class="font-editorial text-3xl sm:text-4xl">Follow <span class="italic text-goldLight">@divineray_by_bhagyashree</span></h2>
+                <p class="text-sm text-ivory/75">
+                  Daily drape reels, fresh Chanderi & Jaipur arrivals, and styling inspiration straight from our Akola boutique.
+                </p>
+              </div>
+              <a href="https://www.instagram.com/divineray_by_bhagyashree" target="_blank" rel="noopener noreferrer" class="btn-luxury bg-gold hover:bg-goldLight text-obsidian font-semibold text-xs uppercase tracking-[0.2em] px-8 py-4 rounded-full shrink-0 shadow-goldGlow">
+                Visit Instagram Gallery ↗
+              </a>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // --- PAGE 2: COLLECTIONS / SHOP (#shop) ---
+    function renderShopPage() {
+      const categories = ["All", "Sarees", "Ethnic & Suits", "Western & Workwear", "Casual & Co-Ords"];
+      let filtered = AppState.products.filter(p => {
+        const matchCat = ShopUI.category === "All" || p.category === ShopUI.category;
+        const matchPrice = p.price <= ShopUI.maxPrice;
+        const q = ShopUI.search.trim().toLowerCase();
+        const matchSearch = !q || p.name.toLowerCase().includes(q) || p.fabric.toLowerCase().includes(q) || p.category.toLowerCase().includes(q);
+        return matchCat && matchPrice && matchSearch;
+      });
+
+      if (ShopUI.sort === "price-asc") filtered.sort((a, b) => a.price - b.price);
+      if (ShopUI.sort === "price-desc") filtered.sort((a, b) => b.price - a.price);
+
+      return `
+        <div class="page-enter max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+          <div class="text-center max-w-2xl mx-auto mb-10">
+            <p class="text-xs uppercase tracking-[0.25em] text-gold font-semibold">The Boutique Catalog</p>
+            <h1 class="font-editorial text-4xl sm:text-5xl text-obsidian mt-1">Curated Collections</h1>
+            <p class="text-sm text-obsidian/70 mt-2">Handpicked weaves and tailored silhouettes at honest, accessible prices.</p>
+          </div>
+
+          <!-- Filter & Search Bar -->
+          <div class="bg-white border border-sand rounded-2xl p-4 sm:p-5 mb-8 shadow-xs space-y-4">
+            <div class="flex flex-col lg:flex-row gap-4 items-stretch lg:items-center justify-between">
+              <!-- Search -->
+              <div class="relative flex-1 max-w-md">
+                <input
+                  id="shop-search-input"
+                  type="search"
+                  value="${ShopUI.search}"
+                  placeholder="Search sarees, Jaipur suits, satin shirts..."
+                  class="w-full pl-10 pr-4 py-2.5 text-sm bg-ivory border border-sand rounded-xl focus:border-gold outline-none"
+                />
+                <svg class="w-4 h-4 text-obsidian/50 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
+              </div>
+
+              <!-- Price Slider & Sort -->
+              <div class="flex flex-wrap items-center gap-4">
+                <div class="flex items-center gap-2.5 text-xs">
+                  <label for="shop-price-range" class="font-medium text-obsidian/70">Max: <strong class="text-obsidian">${formatINR(ShopUI.maxPrice)}</strong></label>
+                  <input id="shop-price-range" type="range" min="500" max="3000" step="100" value="${ShopUI.maxPrice}" class="accent-garnet w-28" />
+                </div>
+                <select id="shop-sort-select" aria-label="Sort products" class="text-xs bg-ivory border border-sand rounded-xl px-3.5 py-2.5 outline-none focus:border-gold">
+                  <option value="featured" ${ShopUI.sort === "featured" ? "selected" : ""}>Sort: Featured</option>
+                  <option value="price-asc" ${ShopUI.sort === "price-asc" ? "selected" : ""}>Price: Low to High</option>
+                  <option value="price-desc" ${ShopUI.sort === "price-desc" ? "selected" : ""}>Price: High to Low</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Category Pills -->
+            <div class="flex flex-wrap gap-2 pt-2 border-t border-sand/60">
+              ${categories.map(cat => `
+                <button
+                  onclick="window.setShopFilter('${cat}', true)"
+                  class="px-4 py-2 rounded-full text-xs font-medium tracking-wider transition ${ShopUI.category === cat ? "bg-obsidian text-goldLight shadow-sm" : "bg-ivory text-obsidian/75 hover:bg-sand"}"
+                >
+                  ${cat}
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          <!-- Results Count -->
+          <p class="text-xs text-obsidian/60 mb-5">Showing <strong>${filtered.length}</strong> of ${AppState.products.length} pieces</p>
+
+          <!-- Product Grid -->
+          ${filtered.length > 0 ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              ${filtered.map(renderProductCard).join("")}
+            </div>
+          ` : `
+            <div class="text-center py-16 bg-white rounded-2xl border border-sand">
+              <p class="font-editorial text-2xl text-obsidian">No pieces match your current filter.</p>
+              <button onclick="ShopUI.search=''; ShopUI.category='All'; ShopUI.maxPrice=3000; renderRoute();" class="mt-4 px-5 py-2.5 bg-obsidian text-goldLight rounded-full text-xs uppercase tracking-widest">Reset Filters</button>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // --- PAGE 3: SERVICES & EXPERIENCES (#services) ---
+    function renderServicesPage() {
+      const user = getCurrentUser();
+      const services = [
+        {
+          title: "Personal In-Store Styling (Akola)",
+          tag: "Complimentary",
+          desc: "Enjoy a private one-on-one session with Bhagyashree at our Jawahar Nagar Square boutique to curate your festive or workwear wardrobe."
+        },
+        {
+          title: "Live WhatsApp / Instagram Video Shopping",
+          tag: "Remote Friendly",
+          desc: "Shopping from outside Akola? View fabric sheen, drapes, and real-time try-ons over a dedicated 30-minute video call."
+        },
+        {
+          title: "Custom Blouse & Alteration Concierge",
+          tag: "Bespoke Fit",
+          desc: "Tailored designer blouses, fall & pico finishing for sarees, and precision suit alterations crafted by master tailors."
+        },
+        {
+          title: "Bridal / Festive Trousseau Curation",
+          tag: "Signature Service",
+          desc: "End-to-end trousseau planning featuring Assamese Silk, Chanderi weaves, and coordinated family ensembles within your budget."
+        }
+      ];
+
+      return `
+        <div class="page-enter max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div class="text-center max-w-2xl mx-auto mb-12">
+            <p class="text-xs uppercase tracking-[0.25em] text-gold font-semibold">Bespoke Concierge</p>
+            <h1 class="font-editorial text-4xl sm:text-5xl text-obsidian mt-1">Services & Experiences</h1>
+            <p class="text-sm text-obsidian/70 mt-2">Personalized hospitality designed around your schedule, style, and celebrations.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-14">
+            ${services.map(s => `
+              <div class="bg-white border border-sand rounded-2xl p-6 sm:p-8 shadow-xs hover:shadow-luxury transition flex flex-col justify-between">
+                <div>
+                  <span class="inline-block text-[10px] uppercase tracking-[0.2em] bg-ivory border border-gold/40 text-garnet px-3 py-1 rounded-full font-semibold">${s.tag}</span>
+                  <h2 class="font-editorial text-2xl sm:text-3xl text-obsidian mt-3">${s.title}</h2>
+                  <p class="text-sm text-obsidian/75 mt-2 leading-relaxed">${s.desc}</p>
+                </div>
+                <button onclick="document.getElementById('booking-service-select').value='${s.title}'; document.getElementById('booking-form-card').scrollIntoView({behavior:'smooth'});" class="mt-6 self-start text-xs uppercase tracking-[0.2em] font-semibold text-garnet hover:text-obsidian border-b border-garnet pb-0.5">
+                  Reserve This Service →
+                </button>
+              </div>
+            `).join("")}
+          </div>
+
+          <!-- Booking Form -->
+          <div id="booking-form-card" class="max-w-3xl mx-auto bg-white border border-gold/40 rounded-3xl p-6 sm:p-10 shadow-luxury">
+            <div class="mb-6">
+              <p class="text-xs uppercase tracking-[0.22em] text-gold font-semibold">Appointment Request</p>
+              <h2 class="font-editorial text-3xl text-obsidian mt-1">Book Your Styling Session</h2>
+            </div>
+            <form id="service-booking-form" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-obsidian/70 mb-1.5">Full Name</label>
+                <input required name="name" value="${user ? user.name : ""}" placeholder="Your name" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-sand focus:border-gold outline-none text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-obsidian/70 mb-1.5">Phone / WhatsApp</label>
+                <input required name="phone" value="${user ? user.phone : ""}" placeholder="+91 98XXX XXXXX" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-sand focus:border-gold outline-none text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-obsidian/70 mb-1.5">Email Address</label>
+                <input required type="email" name="email" value="${user ? user.email : ""}" placeholder="you@example.com" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-sand focus:border-gold outline-none text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-obsidian/70 mb-1.5">Select Experience</label>
+                <select id="booking-service-select" name="service" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-sand focus:border-gold outline-none text-sm">
+                  ${services.map(s => `<option value="${s.title}">${s.title}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-obsidian/70 mb-1.5">Preferred Date</label>
+                <input required type="date" name="date" min="2026-12-07" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-sand focus:border-gold outline-none text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-obsidian/70 mb-1.5">Preferred Time</label>
+                <select name="time" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-sand focus:border-gold outline-none text-sm">
+                  <option>11:30 AM</option>
+                  <option>02:00 PM</option>
+                  <option>05:00 PM</option>
+                  <option>07:00 PM</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-obsidian/70 mb-1.5">Occasion or Style Notes</label>
+                <textarea name="notes" rows="3" placeholder="Tell us about your occasion, preferred fabrics, or color palette..." class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-sand focus:border-gold outline-none text-sm"></textarea>
+              </div>
+              <div class="sm:col-span-2 pt-2">
+                <button type="submit" class="btn-luxury w-full bg-obsidian hover:bg-garnet text-goldLight font-semibold text-xs uppercase tracking-[0.2em] py-4 rounded-xl shadow">
+                  Confirm Appointment Request
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- PAGE 4: OUR BOUTIQUE (#boutique) ---
+    function renderBoutiquePage() {
+      return `
+        <div class="page-enter max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-14">
+          <!-- Brand Story -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+            <div class="aspect-[4/3] rounded-3xl overflow-hidden shadow-luxury border border-gold/30">
+              <img src="https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?auto=format&fit=crop&w=1000&q=80" alt="Divine Ray Boutique Interior" onerror="handleImageError(this, 'Divine Ray Flagship', 'Jawahar Nagar Square, Akola')" class="w-full h-full object-cover" />
+            </div>
+            <div class="space-y-5">
+              <p class="text-xs uppercase tracking-[0.25em] text-gold font-semibold">Our Story</p>
+              <h1 class="font-editorial text-4xl sm:text-5xl text-obsidian leading-tight">Crafted with Heart in <span class="italic text-garnet">Akola</span></h1>
+              <p class="text-sm sm:text-base text-obsidian/80 leading-relaxed">
+                Founded by <strong>Bhagyashree</strong>, Divine Ray was born from a simple belief: every woman deserves to experience the joy of fine Assamese silks, airy Jaipur cottons, regal Chanderi weaves, and sharp modern workwear without an intimidating price tag.
+              </p>
+              <p class="text-sm sm:text-base text-obsidian/80 leading-relaxed">
+                Nestled at Jawahar Nagar Square, our boutique blends warm Maharashtrian hospitality with a thoughtfully edited fashion collection—welcoming college students, working professionals, and bridal families alike.
+              </p>
+              <div class="grid grid-cols-2 gap-4 pt-3">
+                <div class="bg-white border border-sand rounded-2xl p-4">
+                  <p class="font-editorial text-2xl font-semibold text-garnet">100%</p>
+                  <p class="text-xs text-obsidian/70">Handpicked Quality Fabrics</p>
+                </div>
+                <div class="bg-white border border-sand rounded-2xl p-4">
+                  <p class="font-editorial text-2xl font-semibold text-garnet">10:30 AM – 9 PM</p>
+                  <p class="text-xs text-obsidian/70">Open All 7 Days in Akola</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Store Locator & Direct Inquiry -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div class="bg-obsidian text-ivory rounded-3xl p-8 sm:p-10 space-y-6 border border-gold/30">
+              <p class="text-xs uppercase tracking-[0.25em] text-goldLight">Flagship Store Locator</p>
+              <h2 class="font-editorial text-3xl">Visit Divine Ray by Bhagyashree</h2>
+              <div class="space-y-4 text-sm text-ivory/85">
+                <p><strong class="text-goldLight block text-xs uppercase tracking-wider mb-1">Address</strong>Jawahar Nagar Square, Akola, Maharashtra 444001</p>
+                <p><strong class="text-goldLight block text-xs uppercase tracking-wider mb-1">Boutique Hours</strong>Monday – Sunday: 10:30 AM – 9:00 PM</p>
+                <p><strong class="text-goldLight block text-xs uppercase tracking-wider mb-1">Instagram</strong>
+                  <a href="https://www.instagram.com/divineray_by_bhagyashree" target="_blank" rel="noopener noreferrer" class="underline hover:text-goldLight">instagram.com/divineray_by_bhagyashree</a>
+                </p>
+              </div>
+              <a href="#services" class="inline-block bg-gold hover:bg-goldLight text-obsidian font-semibold text-xs uppercase tracking-[0.2em] px-6 py-3.5 rounded-full transition">
+                Schedule a Boutique Visit
+              </a>
+            </div>
+
+            <div class="bg-white border border-sand rounded-3xl p-8 sm:p-10 shadow-xs">
+              <p class="text-xs uppercase tracking-[0.22em] text-gold font-semibold">Direct Message</p>
+              <h2 class="font-editorial text-3xl text-obsidian mt-1 mb-5">Send an Inquiry</h2>
+              <form id="boutique-inquiry-form" class="space-y-4">
+                <input required name="name" placeholder="Your Full Name" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-sand focus:border-gold outline-none text-sm" />
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <input required type="email" name="email" placeholder="Email Address" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-sand focus:border-gold outline-none text-sm" />
+                  <input required name="phone" placeholder="Phone Number" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-sand focus:border-gold outline-none text-sm" />
+                </div>
+                <textarea required name="message" rows="4" placeholder="Ask about fabric availability, bulk festive orders, or sizing..." class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-sand focus:border-gold outline-none text-sm"></textarea>
+                <button type="submit" class="w-full bg-obsidian hover:bg-garnet text-goldLight font-semibold text-xs uppercase tracking-[0.2em] py-3.5 rounded-xl transition">
+                  Send Message to Boutique
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- PAGE 5: CUSTOMER ACCOUNT (#account) ---
+    function renderAccountPage() {
+      const user = getCurrentUser();
+      if (!user) {
+        return `
+          <div class="page-enter max-w-xl mx-auto px-4 py-14 sm:py-20">
+            <div class="bg-white border border-sand rounded-3xl p-6 sm:p-10 shadow-luxury">
+              <div class="text-center mb-6">
+                <p class="text-xs uppercase tracking-[0.25em] text-gold font-semibold">Member Portal</p>
+                <h1 class="font-editorial text-4xl text-obsidian mt-1">Your Divine Ray Account</h1>
+              </div>
+
+              <!-- Quick Demo Login -->
+              <button onclick="loginDemoCustomer()" class="w-full mb-6 bg-sandLight hover:bg-sand border border-gold/40 text-obsidian text-xs font-semibold uppercase tracking-widest py-3 rounded-xl transition">
+                ✦ 1-Click Demo Customer Login (Ananya Deshmukh)
+              </button>
+
+              <!-- Tabs -->
+              <div class="grid grid-cols-2 gap-2 bg-ivory p-1 rounded-xl border border-sand mb-6">
+                <button id="tab-signin-btn" onclick="switchAuthTab('signin')" class="py-2 text-xs font-semibold uppercase tracking-wider rounded-lg bg-obsidian text-goldLight">Sign In</button>
+                <button id="tab-register-btn" onclick="switchAuthTab('register')" class="py-2 text-xs font-semibold uppercase tracking-wider rounded-lg text-obsidian/70">Create Account</button>
+              </div>
+
+              <!-- Sign In Form -->
+              <form id="customer-signin-form" class="space-y-4">
+                <input required type="email" name="email" placeholder="Email Address" class="w-full px-4 py-3 rounded-xl bg-ivory border border-sand focus:border-gold outline-none text-sm" />
+                <input required type="password" name="password" placeholder="Password" class="w-full px-4 py-3 rounded-xl bg-ivory border border-sand focus:border-gold outline-none text-sm" />
+                <button type="submit" class="w-full bg-obsidian hover:bg-garnet text-goldLight font-semibold text-xs uppercase tracking-[0.2em] py-3.5 rounded-xl transition">Sign In</button>
+              </form>
+
+              <!-- Register Form -->
+              <form id="customer-register-form" class="hidden space-y-4">
+                <input required name="name" placeholder="Full Name" class="w-full px-4 py-3 rounded-xl bg-ivory border border-sand focus:border-gold outline-none text-sm" />
+                <input required type="email" name="email" placeholder="Email Address" class="w-full px-4 py-3 rounded-xl bg-ivory border border-sand focus:border-gold outline-none text-sm" />
+                <input required name="phone" placeholder="Phone Number (+91)" class="w-full px-4 py-3 rounded-xl bg-ivory border border-sand focus:border-gold outline-none text-sm" />
+                <input required name="address" placeholder="Delivery Address (e.g., Akola)" class="w-full px-4 py-3 rounded-xl bg-ivory border border-sand focus:border-gold outline-none text-sm" />
+                <input required type="password" name="password" placeholder="Create Password" class="w-full px-4 py-3 rounded-xl bg-ivory border border-sand focus:border-gold outline-none text-sm" />
+                <button type="submit" class="w-full bg-garnet hover:bg-obsidian text-goldLight font-semibold text-xs uppercase tracking-[0.2em] py-3.5 rounded-xl transition">Create Account</button>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      const myOrders = AppState.orders.filter(o => o.userId === user.id || o.email === user.email);
+      const myAppointments = AppState.appointments.filter(a => a.userId === user.id || a.email === user.email);
+      const wishlistProducts = AppState.products.filter(p => (user.wishlist || []).includes(p.id));
+
+      return `
+        <div class="page-enter max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-sand pb-6">
+            <div>
+              <p class="text-xs uppercase tracking-[0.25em] text-gold font-semibold">Welcome Back</p>
+              <h1 class="font-editorial text-4xl text-obsidian">${user.name}</h1>
+            </div>
+            <button onclick="logoutCustomer()" class="self-start sm:self-auto px-5 py-2.5 rounded-full border border-obsidian text-xs uppercase tracking-widest font-semibold hover:bg-obsidian hover:text-ivory transition">
+              Sign Out
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Profile Editor -->
+            <div class="bg-white border border-sand rounded-2xl p-6 shadow-xs h-fit">
+              <h2 class="font-editorial text-2xl text-obsidian mb-4">Profile Details</h2>
+              <form id="profile-update-form" class="space-y-3.5">
+                <div>
+                  <label class="text-[11px] uppercase tracking-wider text-obsidian/60 font-semibold">Name</label>
+                  <input required name="name" value="${user.name}" class="w-full mt-1 px-3.5 py-2 rounded-xl bg-ivory border border-sand text-sm" />
+                </div>
+                <div>
+                  <label class="text-[11px] uppercase tracking-wider text-obsidian/60 font-semibold">Email</label>
+                  <input required type="email" name="email" value="${user.email}" class="w-full mt-1 px-3.5 py-2 rounded-xl bg-ivory border border-sand text-sm" />
+                </div>
+                <div>
+                  <label class="text-[11px] uppercase tracking-wider text-obsidian/60 font-semibold">Phone</label>
+                  <input required name="phone" value="${user.phone}" class="w-full mt-1 px-3.5 py-2 rounded-xl bg-ivory border border-sand text-sm" />
+                </div>
+                <div>
+                  <label class="text-[11px] uppercase tracking-wider text-obsidian/60 font-semibold">Delivery Address</label>
+                  <textarea required name="address" rows="3" class="w-full mt-1 px-3.5 py-2 rounded-xl bg-ivory border border-sand text-sm">${user.address}</textarea>
+                </div>
+                <button type="submit" class="w-full bg-obsidian hover:bg-garnet text-goldLight text-xs uppercase tracking-widest font-semibold py-3 rounded-xl transition">Save Profile</button>
+              </form>
+            </div>
+
+            <!-- Orders, Wishlist & Appointments -->
+            <div class="lg:col-span-2 space-y-8">
+              <!-- Order History -->
+              <div class="bg-white border border-sand rounded-2xl p-6 shadow-xs">
+                <h2 class="font-editorial text-2xl text-obsidian mb-4">Order History (${myOrders.length})</h2>
+                ${myOrders.length === 0 ? `<p class="text-sm text-obsidian/60">No orders placed yet. <a href="#shop" class="text-garnet underline">Explore collections</a>.</p>` : `
+                  <div class="space-y-4">
+                    ${myOrders.map(o => `
+                      <div class="border border-sand rounded-xl p-4 bg-ivory/50 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <span class="font-bold text-sm text-obsidian">${o.id}</span>
+                            <span class="text-xs text-obsidian/60 ml-2">${o.createdAt}</span>
+                          </div>
+                          ${getStatusBadge(o.status)}
+                        </div>
+                        <ul class="text-xs text-obsidian/80 space-y-1">
+                          ${o.items.map(i => `<li>• ${i.name} (${i.size}) × ${i.qty} — ${formatINR(i.price * i.qty)}</li>`).join("")}
+                        </ul>
+                        <div class="flex flex-wrap items-center justify-between text-xs pt-2 border-t border-sand/70">
+                          <span class="text-obsidian/65">${o.deliveryMethod} • ${o.paymentMethod}</span>
+                          <span class="font-bold text-obsidian text-sm">Total: ${formatINR(o.total)}</span>
+                        </div>
+                      </div>
+                    `).join("")}
+                  </div>
+                `}
+              </div>
+
+              <!-- Saved Wishlist -->
+              <div class="bg-white border border-sand rounded-2xl p-6 shadow-xs">
+                <h2 class="font-editorial text-2xl text-obsidian mb-4">Saved Wishlist (${wishlistProducts.length})</h2>
+                ${wishlistProducts.length === 0 ? `<p class="text-sm text-obsidian/60">Tap the heart icon on any piece to save it here.</p>` : `
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    ${wishlistProducts.map(p => `
+                      <div class="flex items-center gap-3 p-3 rounded-xl border border-sand bg-ivory/40">
+                        <div class="w-16 h-20 rounded-lg overflow-hidden shrink-0 bg-sandLight">
+                          <img src="${p.image}" alt="${p.name}" onerror="handleImageError(this, '${p.name}', 'Wishlist')" class="w-full h-full object-cover" />
+                        </div>
+                        <div class="flex-1 min-w-0">
+                          <h3 class="font-editorial text-base font-semibold truncate">${p.name}</h3>
+                          <p class="text-xs font-bold text-obsidian">${formatINR(p.price)}</p>
+                          <div class="flex gap-2 mt-2">
+                            <button onclick="quickAddToBag('${p.id}')" class="text-[11px] bg-obsidian text-goldLight px-2.5 py-1 rounded-lg">Move to Bag</button>
+                            <button onclick="toggleWishlist('${p.id}')" class="text-[11px] text-rose-700 underline">Remove</button>
+                          </div>
+                        </div>
+                      </div>
+                    `).join("")}
+                  </div>
+                `}
+              </div>
+
+              <!-- Booked Styling Appointments -->
+              <div class="bg-white border border-sand rounded-2xl p-6 shadow-xs">
+                <h2 class="font-editorial text-2xl text-obsidian mb-4">Styling Appointments (${myAppointments.length})</h2>
+                ${myAppointments.length === 0 ? `<p class="text-sm text-obsidian/60">No appointments scheduled. <a href="#services" class="text-garnet underline">Book a session</a>.</p>` : `
+                  <div class="space-y-3">
+                    ${myAppointments.map(a => `
+                      <div class="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl border border-sand bg-ivory/40 text-sm">
+                        <div>
+                          <p class="font-semibold text-obsidian">${a.service}</p>
+                          <p class="text-xs text-obsidian/65">${a.date} at ${a.time}</p>
+                        </div>
+                        ${getStatusBadge(a.status)}
+                      </div>
+                    `).join("")}
+                  </div>
+                `}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- PAGE 6: ADMIN DESK (#admin) ---
+    function renderAdminPage() {
+      if (!AppState.isAdmin) {
+        return `
+          <div class="page-enter max-w-md mx-auto px-4 py-16">
+            <div class="bg-obsidian text-ivory rounded-3xl p-8 border border-gold/40 shadow-2xl space-y-6">
+              <div class="text-center">
+                <p class="text-xs uppercase tracking-[0.25em] text-goldLight">Restricted Access</p>
+                <h1 class="font-editorial text-4xl mt-1">Admin Desk</h1>
+                <p class="text-xs text-ivory/70 mt-2">Divine Ray by Bhagyashree — Store Management</p>
+              </div>
+              <div class="bg-ivory/10 border border-gold/30 rounded-xl p-3.5 text-xs text-ivory/85 space-y-1">
+                <p><strong>Demo Email:</strong> admin@divineray.in</p>
+                <p><strong>Demo Password:</strong> divineray2026</p>
+              </div>
+              <button onclick="loginDemoAdmin()" class="w-full bg-gold hover:bg-goldLight text-obsidian font-bold text-xs uppercase tracking-[0.2em] py-3.5 rounded-xl transition">
+                ✦ Enter Demo Admin Desk
+              </button>
+              <form id="admin-login-form" class="space-y-3.5 pt-2 border-t border-ivory/15">
+                <input required type="email" name="email" placeholder="Admin Email" class="w-full px-4 py-3 rounded-xl bg-ivory/10 border border-ivory/20 text-ivory placeholder:text-ivory/50 text-sm outline-none focus:border-gold" />
+                <input required type="password" name="password" placeholder="Password" class="w-full px-4 py-3 rounded-xl bg-ivory/10 border border-ivory/20 text-ivory placeholder:text-ivory/50 text-sm outline-none focus:border-gold" />
+                <button type="submit" class="w-full bg-garnet hover:bg-garnetDark text-goldLight font-semibold text-xs uppercase tracking-[0.2em] py-3.5 rounded-xl transition">Sign In to Admin Desk</button>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      const totalRevenue = AppState.orders.filter(o => o.status !== "Cancelled").reduce((s, o) => s + o.total, 0);
+      const pendingApts = AppState.appointments.filter(a => a.status === "Pending").length;
+      const statuses = ["Pending", "Confirmed", "Packed", "Dispatched", "Delivered", "Cancelled"];
+
+      return `
+        <div class="page-enter max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+          <!-- Admin Header -->
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-sand pb-5">
+            <div>
+              <p class="text-xs uppercase tracking-[0.25em] text-garnet font-semibold">Live Store Operations</p>
+              <h1 class="font-editorial text-4xl text-obsidian">Divine Ray Admin Desk</h1>
+            </div>
+            <button onclick="logoutAdmin()" class="px-5 py-2.5 rounded-full bg-obsidian text-goldLight text-xs uppercase tracking-widest font-semibold hover:bg-garnet transition">
+              Exit Admin Desk
+            </button>
+          </div>
+
+          <!-- KPI Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+            ${[
+              { label: "Total Revenue", val: formatINR(totalRevenue), accent: "text-garnet" },
+              { label: "Total Orders", val: AppState.orders.length, accent: "text-obsidian" },
+              { label: "Active Products", val: AppState.products.length, accent: "text-obsidian" },
+              { label: "Customers", val: AppState.users.length, accent: "text-obsidian" },
+              { label: "Pending Bookings", val: pendingApts, accent: "text-amber-700" }
+            ].map(k => `
+              <div class="bg-white border border-sand rounded-2xl p-5 shadow-xs">
+                <p class="text-[11px] uppercase tracking-wider text-obsidian/60 font-semibold">${k.label}</p>
+                <p class="font-editorial text-3xl font-bold mt-1 ${k.accent}">${k.val}</p>
+              </div>
+            `).join("")}
+          </div>
+
+          <!-- Order Management Table -->
+          <section class="bg-white border border-sand rounded-2xl p-6 shadow-xs space-y-4">
+            <h2 class="font-editorial text-2xl text-obsidian">Order Management (${AppState.orders.length})</h2>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm border-collapse min-w-[720px]">
+                <thead>
+                  <tr class="border-b border-sand text-[11px] uppercase tracking-wider text-obsidian/60">
+                    <th class="py-3 pr-4">Order ID</th>
+                    <th class="py-3 pr-4">Customer & Contact</th>
+                    <th class="py-3 pr-4">Items Ordered</th>
+                    <th class="py-3 pr-4">Total</th>
+                    <th class="py-3">Live Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-sand/60">
+                  ${AppState.orders.map(o => `
+                    <tr class="align-top">
+                      <td class="py-4 pr-4">
+                        <span class="font-bold text-obsidian">${o.id}</span>
+                        <span class="block text-[11px] text-obsidian/55">${o.createdAt}</span>
+                      </td>
+                      <td class="py-4 pr-4">
+                        <span class="font-semibold text-obsidian">${o.customerName}</span>
+                        <span class="block text-xs text-obsidian/70">${o.phone}</span>
+                        <span class="block text-xs text-obsidian/55 max-w-xs">${o.address}</span>
+                      </td>
+                      <td class="py-4 pr-4 text-xs space-y-1">
+                        ${o.items.map(i => `<div>• ${i.name} (${i.size}) × ${i.qty}</div>`).join("")}
+                        <span class="inline-block text-[11px] text-garnet font-medium">${o.deliveryMethod} • ${o.paymentMethod}</span>
+                      </td>
+                      <td class="py-4 pr-4 font-bold text-obsidian">${formatINR(o.total)}</td>
+                      <td class="py-4">
+                        <select onchange="adminChangeOrderStatus('${o.id}', this.value)" class="text-xs font-semibold px-3 py-2 rounded-xl border border-sand bg-ivory focus:border-gold outline-none">
+                          ${statuses.map(st => `<option value="${st}" ${o.status === st ? "selected" : ""}>${st}</option>`).join("")}
+                        </select>
+                      </td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Inventory & Product Manager -->
+          <section class="bg-white border border-sand rounded-2xl p-6 shadow-xs space-y-6">
+            <h2 class="font-editorial text-2xl text-obsidian">Inventory & Product Manager</h2>
+
+            <!-- Add New Product Form -->
+            <form id="admin-add-product-form" class="bg-ivory border border-sand rounded-2xl p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div class="sm:col-span-2 lg:col-span-4 text-xs font-semibold uppercase tracking-widest text-garnet">+ Add New Boutique Piece</div>
+              <input required name="name" placeholder="Product Name" class="px-3.5 py-2 rounded-xl bg-white border border-sand text-sm" />
+              <select name="category" class="px-3.5 py-2 rounded-xl bg-white border border-sand text-sm">
+                <option>Sarees</option>
+                <option>Ethnic & Suits</option>
+                <option>Western & Workwear</option>
+                <option>Casual & Co-Ords</option>
+              </select>
+              <input required type="number" name="price" min="100" placeholder="Price (₹)" class="px-3.5 py-2 rounded-xl bg-white border border-sand text-sm" />
+              <input required type="number" name="stock" min="0" placeholder="Stock Qty" class="px-3.5 py-2 rounded-xl bg-white border border-sand text-sm" />
+              <input required name="fabric" placeholder="Fabric (e.g., Pure Chanderi)" class="px-3.5 py-2 rounded-xl bg-white border border-sand text-sm" />
+              <input name="tag" placeholder="Tag (e.g., New Arrival)" class="px-3.5 py-2 rounded-xl bg-white border border-sand text-sm" />
+              <input name="description" placeholder="Short Description" class="sm:col-span-2 px-3.5 py-2 rounded-xl bg-white border border-sand text-sm" />
+              <button type="submit" class="sm:col-span-2 lg:col-span-4 bg-obsidian hover:bg-garnet text-goldLight text-xs uppercase tracking-widest font-semibold py-3 rounded-xl transition">
+                Publish Product to Live Storefront
+              </button>
+            </form>
+
+            <!-- Inline Inventory List -->
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm min-w-[680px]">
+                <thead>
+                  <tr class="border-b border-sand text-[11px] uppercase tracking-wider text-obsidian/60">
+                    <th class="py-2.5 pr-4">Product</th>
+                    <th class="py-2.5 pr-4">Category</th>
+                    <th class="py-2.5 pr-4">Price (₹)</th>
+                    <th class="py-2.5 pr-4">Stock</th>
+                    <th class="py-2.5">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-sand/60">
+                  ${AppState.products.map(p => `
+                    <tr>
+                      <td class="py-3 pr-4 font-medium text-obsidian">${p.name}</td>
+                      <td class="py-3 pr-4 text-xs text-obsidian/70">${p.category}</td>
+                      <td class="py-3 pr-4">
+                        <input type="number" value="${p.price}" onchange="adminUpdateProduct('${p.id}', 'price', this.value)" class="w-24 px-2.5 py-1 rounded-lg border border-sand bg-ivory text-xs font-semibold" />
+                      </td>
+                      <td class="py-3 pr-4">
+                        <input type="number" value="${p.stock}" onchange="adminUpdateProduct('${p.id}', 'stock', this.value)" class="w-20 px-2.5 py-1 rounded-lg border border-sand bg-ivory text-xs font-semibold" />
+                      </td>
+                      <td class="py-3">
+                        <button onclick="adminDeleteProduct('${p.id}')" class="text-xs text-rose-700 hover:underline font-medium">Delete</button>
+                      </td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Appointments & Inquiries Manager -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <section class="bg-white border border-sand rounded-2xl p-6 shadow-xs space-y-4">
+              <h2 class="font-editorial text-2xl text-obsidian">Styling Appointments (${AppState.appointments.length})</h2>
+              <div class="space-y-3">
+                ${AppState.appointments.map(a => `
+                  <div class="p-4 rounded-xl border border-sand bg-ivory/50 space-y-2 text-xs">
+                    <div class="flex items-center justify-between">
+                      <span class="font-bold text-sm text-obsidian">${a.name}</span>
+                      ${getStatusBadge(a.status)}
+                    </div>
+                    <p class="font-medium text-garnet">${a.service} — ${a.date} (${a.time})</p>
+                    <p class="text-obsidian/70">${a.phone} • ${a.notes || "No extra notes"}</p>
+                    <div class="flex gap-2 pt-1">
+                      <button onclick="adminUpdateAppointment('${a.id}', 'Confirmed')" class="px-3 py-1 rounded-lg bg-obsidian text-goldLight">Confirm</button>
+                      <button onclick="adminUpdateAppointment('${a.id}', 'Completed')" class="px-3 py-1 rounded-lg bg-emerald-700 text-white">Complete</button>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+            </section>
+
+            <section class="bg-white border border-sand rounded-2xl p-6 shadow-xs space-y-4">
+              <h2 class="font-editorial text-2xl text-obsidian">Boutique Inquiries (${AppState.inquiries.length})</h2>
+              <div class="space-y-3">
+                ${AppState.inquiries.map(inq => `
+                  <div class="p-4 rounded-xl border border-sand bg-ivory/50 space-y-2 text-xs">
+                    <div class="flex items-center justify-between">
+                      <span class="font-bold text-sm text-obsidian">${inq.name}</span>
+                      ${getStatusBadge(inq.status)}
+                    </div>
+                    <p class="text-obsidian/80">"${inq.message}"</p>
+                    <p class="text-obsidian/60">${inq.phone} • ${inq.email}</p>
+                    <button onclick="adminUpdateInquiry('${inq.id}', 'Completed')" class="px-3 py-1 rounded-lg bg-obsidian text-goldLight">Mark Resolved</button>
+                  </div>
+                `).join("")}
+              </div>
+            </section>
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * 5. QUICK VIEW MODAL & SHOPPING BAG DRAWER
+     * =========================================================================
+     */
+    let activeQVSize = "M";
+
+    window.openQuickView = function(productId) {
+      const p = AppState.products.find(item => item.id === productId);
+      if (!p) return;
+      activeQVSize = p.sizes[0] || "Free Size";
+      const modal = document.getElementById("quickview-modal");
+      const content = document.getElementById("qv-content");
+
+      content.innerHTML = `
+        <div class="md:w-1/2 aspect-[3/4] md:aspect-auto bg-sandLight relative">
+          <img src="${p.image}" alt="${p.name}" onerror="handleImageError(this, '${p.name.replace(/'/g, "\\'")}', '${p.category}')" class="w-full h-full object-cover" />
+        </div>
+        <div class="md:w-1/2 p-6 sm:p-8 flex flex-col justify-between space-y-5">
+          <div class="space-y-3">
+            <p class="text-xs uppercase tracking-[0.22em] text-gold font-semibold">${p.category}</p>
+            <h2 id="qv-title" class="font-editorial text-3xl text-obsidian leading-tight">${p.name}</h2>
+            <p class="text-2xl font-bold text-garnet">${formatINR(p.price)}</p>
+            <p class="text-sm text-obsidian/75 leading-relaxed">${p.description}</p>
+
+            <div class="pt-2 space-y-1 text-xs text-obsidian/70 border-t border-sand">
+              <p><strong class="text-obsidian">Fabric:</strong> ${p.fabric}</p>
+              <p><strong class="text-obsidian">Care:</strong> ${p.care}</p>
+            </div>
+
+            <!-- Size Selector -->
+            <div class="pt-2">
+              <p class="text-xs font-semibold uppercase tracking-wider text-obsidian/70 mb-2">Select Size</p>
+              <div class="flex flex-wrap gap-2" id="qv-size-group">
+                ${p.sizes.map(sz => `
+                  <button onclick="selectQVSize('${sz}', this)" class="qv-size-btn px-4 py-2 rounded-xl text-xs font-semibold border transition ${sz === activeQVSize ? "bg-obsidian text-goldLight border-obsidian" : "bg-white text-obsidian border-sand hover:border-gold"}">
+                    ${sz}
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+
+          <button
+            ${p.stock <= 0 ? "disabled" : ""}
+            onclick="addToBag('${p.id}', activeQVSize); closeQuickView();"
+            class="btn-luxury w-full py-4 rounded-xl text-xs uppercase tracking-[0.2em] font-semibold transition ${p.stock <= 0 ? "bg-sand text-obsidian/40 cursor-not-allowed" : "bg-obsidian hover:bg-garnet text-goldLight"}"
+          >
+            ${p.stock <= 0 ? "Currently Out of Stock" : "Add to Shopping Bag"}
+          </button>
+        </div>
+      `;
+
+      modal.classList.remove("hidden");
+    };
+
+    window.selectQVSize = function(size, btnEl) {
+      activeQVSize = size;
+      document.querySelectorAll(".qv-size-btn").forEach(b => {
+        b.className = "qv-size-btn px-4 py-2 rounded-xl text-xs font-semibold border transition bg-white text-obsidian border-sand hover:border-gold";
+      });
+      btnEl.className = "qv-size-btn px-4 py-2 rounded-xl text-xs font-semibold border transition bg-obsidian text-goldLight border-obsidian";
+    };
+
+    window.closeQuickView = function() {
+      document.getElementById("quickview-modal").classList.add("hidden");
+    };
+
+    window.quickAddToBag = function(productId) {
+      const p = AppState.products.find(item => item.id === productId);
+      if (!p || p.stock <= 0) return;
+      addToBag(productId, p.sizes[0] || "Free Size");
+    };
+
+    window.addToBag = function(productId, size) {
+      const p = AppState.products.find(item => item.id === productId);
+      if (!p) return;
+      const existing = AppState.cart.find(c => c.productId === productId && c.size === size);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        AppState.cart.push({ productId: p.id, name: p.name, price: p.price, image: p.image, size, qty: 1 });
+      }
+      ApiService.saveState(AppState);
+      updateHeaderIndicators();
+      renderBagDrawer();
+      openBagDrawer();
+      showToast(`Added "${p.name}" to your bag.`);
+    };
+
+    window.updateBagQty = function(index, delta) {
+      const item = AppState.cart[index];
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) AppState.cart.splice(index, 1);
+      ApiService.saveState(AppState);
+      updateHeaderIndicators();
+      renderBagDrawer();
+    };
+
+    function openBagDrawer() {
+      renderBagDrawer();
+      document.getElementById("bag-drawer-backdrop").classList.remove("hidden");
+      document.getElementById("bag-drawer").classList.remove("translate-x-full");
+    }
+
+    function closeBagDrawer() {
+      document.getElementById("bag-drawer-backdrop").classList.add("hidden");
+      document.getElementById("bag-drawer").classList.add("translate-x-full");
+      BagUI.checkoutOpen = false;
+    }
+
+    function renderBagDrawer() {
+      const body = document.getElementById("bag-drawer-body");
+      const footer = document.getElementById("bag-drawer-footer");
+      const subtitle = document.getElementById("bag-drawer-subtitle");
+      const totalItems = AppState.cart.reduce((s, i) => s + i.qty, 0);
+      subtitle.textContent = `${totalItems} item${totalItems === 1 ? "" : "s"} selected`;
+
+      if (AppState.cart.length === 0) {
+        body.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-12 space-y-4">
+            <div class="w-16 h-16 rounded-full bg-sandLight border border-gold/40 flex items-center justify-center font-editorial text-2xl text-garnet">DR</div>
+            <p class="font-editorial text-2xl text-obsidian">Your bag is currently empty.</p>
+            <p class="text-xs text-obsidian/65 max-w-xs">Explore our curated Assamese silks, Jaipur cottons, and satin formals.</p>
+            <a href="#shop" onclick="closeBagDrawer()" class="bg-obsidian text-goldLight text-xs uppercase tracking-widest px-6 py-3 rounded-full">Browse Collections</a>
+          </div>
+        `;
+        footer.innerHTML = "";
+        return;
+      }
+
+      const subtotal = AppState.cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const discount = Math.round(subtotal * (BagUI.discountPercent / 100));
+      const shipping = BagUI.deliveryMethod === "pickup" ? 0 : (subtotal >= 1999 ? 0 : 79);
+      const total = subtotal - discount + shipping;
+      const user = getCurrentUser();
+
+      if (!BagUI.checkoutOpen) {
+        body.innerHTML = `
+          <div class="space-y-4">
+            ${AppState.cart.map((item, idx) => `
+              <div class="flex gap-3.5 bg-white p-3 rounded-2xl border border-sand">
+                <div class="w-16 h-20 rounded-xl overflow-hidden bg-sandLight shrink-0">
+                  <img src="${item.image}" alt="${item.name}" onerror="handleImageError(this, '${item.name}', 'Bag')" class="w-full h-full object-cover" />
+                </div>
+                <div class="flex-1 min-w-0">
+                  <h3 class="font-editorial text-base font-semibold text-obsidian truncate">${item.name}</h3>
+                  <p class="text-[11px] text-obsidian/60">Size: ${item.size}</p>
+                  <div class="flex items-center justify-between mt-2">
+                    <span class="text-sm font-bold text-obsidian">${formatINR(item.price * item.qty)}</span>
+                    <div class="flex items-center gap-2 bg-ivory border border-sand rounded-lg px-2 py-0.5">
+                      <button onclick="updateBagQty(${idx}, -1)" class="text-sm font-bold px-1">−</button>
+                      <span class="text-xs font-semibold">${item.qty}</span>
+                      <button onclick="updateBagQty(${idx}, 1)" class="text-sm font-bold px-1">+</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `).join("")}
+
+            <!-- Coupon Code -->
+            <div class="bg-white p-4 rounded-2xl border border-sand space-y-2">
+              <label class="text-[11px] uppercase tracking-wider font-semibold text-obsidian/70">Privilege Code (Try: DIVINE10)</label>
+              <div class="flex gap-2">
+                <input id="coupon-input" value="${BagUI.couponCode}" placeholder="Enter code" class="flex-1 px-3 py-2 text-xs bg-ivory border border-sand rounded-xl uppercase outline-none focus:border-gold" />
+                <button onclick="applyCoupon()" class="px-4 py-2 bg-obsidian text-goldLight text-xs font-semibold uppercase rounded-xl">Apply</button>
+              </div>
+            </div>
+
+            <!-- Delivery Option -->
+            <div class="bg-white p-4 rounded-2xl border border-sand space-y-2.5 text-xs">
+              <p class="text-[11px] uppercase tracking-wider font-semibold text-obsidian/70">Delivery Preference</p>
+              <label class="flex items-center justify-between p-2.5 rounded-xl border cursor-pointer ${BagUI.deliveryMethod === "pickup" ? "border-gold bg-ivory" : "border-sand"}">
+                <span><input type="radio" name="deliv" ${BagUI.deliveryMethod === "pickup" ? "checked" : ""} onchange="BagUI.deliveryMethod='pickup'; renderBagDrawer();" class="mr-2 accent-garnet" />Store Pickup (Jawahar Nagar Sq, Akola)</span>
+                <strong class="text-emerald-700">FREE</strong>
+              </label>
+              <label class="flex items-center justify-between p-2.5 rounded-xl border cursor-pointer ${BagUI.deliveryMethod === "delivery" ? "border-gold bg-ivory" : "border-sand"}">
+                <span><input type="radio" name="deliv" ${BagUI.deliveryMethod === "delivery" ? "checked" : ""} onchange="BagUI.deliveryMethod='delivery'; renderBagDrawer();" class="mr-2 accent-garnet" />Pan-India Delivery (Free over ₹1,999)</span>
+                <strong>${subtotal >= 1999 ? "FREE" : "₹79"}</strong>
+              </label>
+            </div>
+          </div>
+        `;
+
+        footer.innerHTML = `
+          <div class="space-y-1.5 text-xs">
+            <div class="flex justify-between text-obsidian/70"><span>Subtotal</span><span>${formatINR(subtotal)}</span></div>
+            ${discount > 0 ? `<div class="flex justify-between text-emerald-700 font-medium"><span>Discount (DIVINE10)</span><span>−${formatINR(discount)}</span></div>` : ""}
+            <div class="flex justify-between text-obsidian/70"><span>Shipping</span><span>${shipping === 0 ? "FREE" : formatINR(shipping)}</span></div>
+            <div class="flex justify-between text-base font-bold text-obsidian pt-2 border-t border-sand"><span>Total</span><span>${formatINR(total)}</span></div>
+          </div>
+          <button onclick="BagUI.checkoutOpen=true; renderBagDrawer();" class="btn-luxury w-full bg-obsidian hover:bg-garnet text-goldLight font-semibold text-xs uppercase tracking-[0.2em] py-4 rounded-xl shadow">
+            Proceed to Checkout
+          </button>
+        `;
+      } else {
+        // Checkout Form inside Drawer
+        body.innerHTML = `
+          <form id="checkout-form" class="space-y-4">
+            <button type="button" onclick="BagUI.checkoutOpen=false; renderBagDrawer();" class="text-xs text-garnet font-semibold">← Back to Bag</button>
+            <h3 class="font-editorial text-2xl text-obsidian">Complete Your Order</h3>
+            <input required name="name" value="${user ? user.name : ""}" placeholder="Full Name" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-sand text-sm" />
+            <input required type="email" name="email" value="${user ? user.email : ""}" placeholder="Email Address" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-sand text-sm" />
+            <input required name="phone" value="${user ? user.phone : ""}" placeholder="Phone Number (+91)" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-sand text-sm" />
+            <textarea required name="address" rows="2" placeholder="Delivery Address" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-sand text-sm">${user ? user.address : ""}</textarea>
+
+            <div class="space-y-2 text-xs">
+              <p class="font-semibold uppercase tracking-wider text-obsidian/70">Payment Method</p>
+              ${["UPI", "Cash on Delivery", "Pay at Store"].map(pm => `
+                <label class="flex items-center p-2.5 rounded-xl bg-white border border-sand cursor-pointer">
+                  <input type="radio" name="paymentMethod" value="${pm}" ${BagUI.paymentMethod === pm ? "checked" : ""} onchange="BagUI.paymentMethod='${pm}'" class="mr-2.5 accent-garnet" />
+                  ${pm}
+                </label>
+              `).join("")}
+            </div>
+          </form>
+        `;
+        footer.innerHTML = `
+          <div class="flex justify-between text-base font-bold text-obsidian"><span>Payable Total</span><span>${formatINR(total)}</span></div>
+          <button onclick="submitCheckoutOrder(${subtotal}, ${discount}, ${shipping}, ${total})" class="btn-luxury w-full bg-garnet hover:bg-obsidian text-goldLight font-semibold text-xs uppercase tracking-[0.2em] py-4 rounded-xl shadow">
+            Place Order (${formatINR(total)})
+          </button>
+        `;
+      }
+    }
+
+    window.applyCoupon = function() {
+      const code = (document.getElementById("coupon-input")?.value || "").trim().toUpperCase();
+      if (code === "DIVINE10") {
+        BagUI.couponCode = code;
+        BagUI.discountPercent = 10;
+        showToast("Coupon DIVINE10 applied — 10% off!");
+      } else {
+        BagUI.couponCode = "";
+        BagUI.discountPercent = 0;
+        showToast("Invalid coupon. Try DIVINE10.", "error");
+      }
+      renderBagDrawer();
+    };
+
+    window.submitCheckoutOrder = async function(subtotal, discount, shipping, total) {
+      const form = document.getElementById("checkout-form");
+      if (!form.reportValidity()) return;
+      const fd = new FormData(form);
+      const user = getCurrentUser();
+      const orderId = "DR-" + Math.floor(1000 + Math.random() * 9000);
+
+      const newOrder = {
+        id: orderId,
+        userId: user ? user.id : "GUEST",
+        customerName: fd.get("name"),
+        email: fd.get("email"),
+        phone: fd.get("phone"),
+        address: fd.get("address"),
+        deliveryMethod: BagUI.deliveryMethod === "pickup" ? "Store Pickup (Jawahar Nagar Square, Akola)" : "Pan-India Delivery",
+        paymentMethod: fd.get("paymentMethod") || BagUI.paymentMethod,
+        items: AppState.cart.map(c => ({ ...c })),
+        subtotal,
+        discount,
+        shipping,
+        total,
+        status: "Pending",
+        createdAt: new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
+      };
+
+      await ApiService.createOrder(newOrder);
+      AppState.cart = [];
+      BagUI.couponCode = "";
+      BagUI.discountPercent = 0;
+      BagUI.checkoutOpen = false;
+      ApiService.saveState(AppState);
+      updateHeaderIndicators();
+      closeBagDrawer();
+      showToast(`Order ${orderId} confirmed! Thank you for shopping at Divine Ray.`);
+      if (user) window.location.hash = "#account";
+      else renderRoute();
+    };
+
+    /**
+     * =========================================================================
+     * 6. INTERACTIVE ACTIONS (WISHLIST, AUTH, ADMIN, FORMS)
+     * =========================================================================
+     */
+    window.setShopFilter = function(cat, stay = false) {
+      ShopUI.category = cat;
+      if (stay || window.location.hash === "#shop") renderRoute();
+    };
+
+    window.toggleWishlist = function(productId) {
+      const user = getCurrentUser();
+      if (!user) {
+        showToast("Sign in to save pieces to your wishlist.", "error");
+        window.location.hash = "#account";
+        return;
+      }
+      user.wishlist = user.wishlist || [];
+      const idx = user.wishlist.indexOf(productId);
+      if (idx > -1) {
+        user.wishlist.splice(idx, 1);
+        showToast("Removed from wishlist.");
+      } else {
+        user.wishlist.push(productId);
+        showToast("Saved to your wishlist.");
+      }
+      ApiService.saveState(AppState);
+      renderRoute();
+    };
+
+    window.switchAuthTab = function(tab) {
+      const signInForm = document.getElementById("customer-signin-form");
+      const regForm = document.getElementById("customer-register-form");
+      const btnIn = document.getElementById("tab-signin-btn");
+      const btnReg = document.getElementById("tab-register-btn");
+      if (tab === "signin") {
+        signInForm.classList.remove("hidden");
+        regForm.classList.add("hidden");
+        btnIn.className = "py-2 text-xs font-semibold uppercase tracking-wider rounded-lg bg-obsidian text-goldLight";
+        btnReg.className = "py-2 text-xs font-semibold uppercase tracking-wider rounded-lg text-obsidian/70";
+      } else {
+        signInForm.classList.add("hidden");
+        regForm.classList.remove("hidden");
+        btnReg.className = "py-2 text-xs font-semibold uppercase tracking-wider rounded-lg bg-obsidian text-goldLight";
+        btnIn.className = "py-2 text-xs font-semibold uppercase tracking-wider rounded-lg text-obsidian/70";
+      }
+    };
+
+    window.loginDemoCustomer = function() {
+      AppState.currentUserId = AppState.users[0].id;
+      ApiService.saveState(AppState);
+      updateHeaderIndicators();
+      showToast("Welcome back, Ananya Deshmukh!");
+      renderRoute();
+    };
+
+    window.logoutCustomer = function() {
+      AppState.currentUserId = null;
+      ApiService.saveState(AppState);
+      updateHeaderIndicators();
+      showToast("Signed out safely.");
+      renderRoute();
+    };
+
+    window.loginDemoAdmin = function() {
+      AppState.isAdmin = true;
+      ApiService.saveState(AppState);
+      showToast("Entered Divine Ray Admin Desk.");
+      renderRoute();
+    };
+
+    window.logoutAdmin = function() {
+      AppState.isAdmin = false;
+      ApiService.saveState(AppState);
+      showToast("Exited Admin Desk.");
+      renderRoute();
+    };
+
+    window.adminChangeOrderStatus = async function(orderId, status) {
+      await ApiService.updateOrderStatus(orderId, status);
+      showToast(`Order ${orderId} updated to ${status}.`);
+      renderRoute();
+    };
+
+    window.adminUpdateProduct = function(productId, field, value) {
+      const p = AppState.products.find(x => x.id === productId);
+      if (!p) return;
+      p[field] = Math.max(0, Number(value));
+      ApiService.saveState(AppState);
+      showToast(`Updated ${p.name} ${field}.`);
+    };
+
+    window.adminDeleteProduct = function(productId) {
+      AppState.products = AppState.products.filter(x => x.id !== productId);
+      ApiService.saveState(AppState);
+      showToast("Product removed from catalog.");
+      renderRoute();
+    };
+
+    window.adminUpdateAppointment = function(id, status) {
+      const apt = AppState.appointments.find(a => a.id === id);
+      if (apt) apt.status = status;
+      ApiService.saveState(AppState);
+      showToast(`Appointment marked as ${status}.`);
+      renderRoute();
+    };
+
+    window.adminUpdateInquiry = function(id, status) {
+      const inq = AppState.inquiries.find(i => i.id === id);
+      if (inq) inq.status = status;
+      ApiService.saveState(AppState);
+      showToast("Inquiry marked as resolved.");
+      renderRoute();
+    };
+
+    /**
+     * =========================================================================
+     * 7. ROUTER & DYNAMIC EVENT BINDING
+     * =========================================================================
+     */
+    function renderRoute() {
+      const hash = (window.location.hash || "#home").replace("#", "") || "home";
+      const main = document.getElementById("main-content");
+
+      // Highlight active nav link
+      document.querySelectorAll(".nav-link").forEach(link => {
+        if (link.dataset.nav === hash) {
+          link.classList.add("border-gold", "text-garnet");
+          link.classList.remove("border-transparent");
+        } else {
+          link.classList.remove("border-gold", "text-garnet");
+          link.classList.add("border-transparent");
+        }
+      });
+
+      switch (hash) {
+        case "shop": main.innerHTML = renderShopPage(); break;
+        case "services": main.innerHTML = renderServicesPage(); break;
+        case "boutique": main.innerHTML = renderBoutiquePage(); break;
+        case "account": main.innerHTML = renderAccountPage(); break;
+        case "admin": main.innerHTML = renderAdminPage(); break;
+        default: main.innerHTML = renderHomePage(); break;
+      }
+
+      bindPageEvents(hash);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function bindPageEvents(hash) {
+      if (hash === "shop") {
+        const searchInput = document.getElementById("shop-search-input");
+        const priceRange = document.getElementById("shop-price-range");
+        const sortSelect = document.getElementById("shop-sort-select");
+
+        searchInput?.addEventListener("input", (e) => {
+          ShopUI.search = e.target.value;
+          renderRoute();
+          const newInput = document.getElementById("shop-search-input");
+          if (newInput) {
+            newInput.focus();
+            newInput.setSelectionRange(newInput.value.length, newInput.value.length);
+          }
+        });
+        priceRange?.addEventListener("change", (e) => {
+          ShopUI.maxPrice = Number(e.target.value);
+          renderRoute();
+        });
+        sortSelect?.addEventListener("change", (e) => {
+          ShopUI.sort = e.target.value;
+          renderRoute();
+        });
+      }
+
+      if (hash === "services") {
+        document.getElementById("service-booking-form")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const user = getCurrentUser();
+          AppState.appointments.unshift({
+            id: "APT-" + Math.floor(100 + Math.random() * 900),
+            userId: user ? user.id : "GUEST",
+            name: fd.get("name"),
+            email: fd.get("email"),
+            phone: fd.get("phone"),
+            service: fd.get("service"),
+            date: fd.get("date"),
+            time: fd.get("time"),
+            notes: fd.get("notes"),
+            status: "Pending"
+          });
+          ApiService.saveState(AppState);
+          e.target.reset();
+          showToast("Your styling appointment request has been received!");
+        });
+      }
+
+      if (hash === "boutique") {
+        document.getElementById("boutique-inquiry-form")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          AppState.inquiries.unshift({
+            id: "INQ-" + Math.floor(100 + Math.random() * 900),
+            name: fd.get("name"),
+            email: fd.get("email"),
+            phone: fd.get("phone"),
+            message: fd.get("message"),
+            date: new Date().toISOString().slice(0, 10),
+            status: "Pending"
+          });
+          ApiService.saveState(AppState);
+          e.target.reset();
+          showToast("Message sent to Divine Ray Boutique, Akola!");
+        });
+      }
+
+      if (hash === "account") {
+        document.getElementById("customer-signin-form")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const found = AppState.users.find(u => u.email.toLowerCase() === fd.get("email").toLowerCase() && u.password === fd.get("password"));
+          if (!found) {
+            showToast("Invalid email or password. Try 1-Click Demo Login!", "error");
+            return;
+          }
+          AppState.currentUserId = found.id;
+          ApiService.saveState(AppState);
+          updateHeaderIndicators();
+          showToast(`Welcome back, ${found.name}!`);
+          renderRoute();
+        });
+
+        document.getElementById("customer-register-form")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const newUser = {
+            id: "USR-" + Math.floor(100 + Math.random() * 900),
+            name: fd.get("name"),
+            email: fd.get("email"),
+            phone: fd.get("phone"),
+            address: fd.get("address"),
+            password: fd.get("password"),
+            wishlist: []
+          };
+          AppState.users.push(newUser);
+          AppState.currentUserId = newUser.id;
+          ApiService.saveState(AppState);
+          updateHeaderIndicators();
+          showToast("Account created! Welcome to Divine Ray.");
+          renderRoute();
+        });
+
+        document.getElementById("profile-update-form")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const user = getCurrentUser();
+          if (!user) return;
+          const fd = new FormData(e.target);
+          user.name = fd.get("name");
+          user.email = fd.get("email");
+          user.phone = fd.get("phone");
+          user.address = fd.get("address");
+          ApiService.saveState(AppState);
+          showToast("Profile updated successfully.");
+          renderRoute();
+        });
+      }
+
+      if (hash === "admin") {
+        document.getElementById("admin-login-form")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          if (fd.get("email") === "admin@divineray.in" && fd.get("password") === "divineray2026") {
+            loginDemoAdmin();
+          } else {
+            showToast("Invalid admin credentials.", "error");
+          }
+        });
+
+        document.getElementById("admin-add-product-form")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const cat = fd.get("category");
+          AppState.products.unshift({
+            id: "DR-P" + Math.floor(100 + Math.random() * 900),
+            name: fd.get("name"),
+            category: cat,
+            price: Number(fd.get("price")),
+            stock: Number(fd.get("stock")),
+            fabric: fd.get("fabric"),
+            care: "Dry clean or gentle cold wash.",
+            tag: fd.get("tag") || "New Arrival",
+            sizes: cat === "Sarees" ? ["Free Size"] : ["S", "M", "L", "XL"],
+            description: fd.get("description") || "Curated luxury piece from Divine Ray by Bhagyashree, Akola.",
+            image: "" // Triggers luxury silk monogram fallback automatically
+          });
+          ApiService.saveState(AppState);
+          showToast("New product published to storefront!");
+          renderRoute();
+        });
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 8. ACCESSIBILITY SUITE & GLOBAL LISTENERS
+     * =========================================================================
+     */
+    function initAccessibilitySuite() {
+      const toggleBtn = document.getElementById("a11y-toggle-btn");
+      const panel = document.getElementById("a11y-panel");
+      const contrastToggle = document.getElementById("a11y-contrast-toggle");
+      const motionToggle = document.getElementById("a11y-motion-toggle");
+
+      toggleBtn.addEventListener("click", () => {
+        const isHidden = panel.classList.toggle("hidden");
+        toggleBtn.setAttribute("aria-expanded", String(!isHidden));
+      });
+
+      document.querySelectorAll(".a11y-font-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.documentElement.classList.remove("a11y-font-lg", "a11y-font-xl");
+          if (btn.dataset.a11yFont === "lg") document.documentElement.classList.add("a11y-font-lg");
+          if (btn.dataset.a11yFont === "xl") document.documentElement.classList.add("a11y-font-xl");
+          showToast(`Text size set to ${btn.textContent}.`);
+        });
+      });
+
+      contrastToggle.addEventListener("change", (e) => {
+        document.documentElement.classList.toggle("a11y-high-contrast", e.target.checked);
+      });
+
+      motionToggle.addEventListener("change", (e) => {
+        document.documentElement.classList.toggle("a11y-reduced-motion", e.target.checked);
+      });
+
+      document.getElementById("a11y-reset-btn").addEventListener("click", () => {
+        document.documentElement.classList.remove("a11y-font-lg", "a11y-font-xl", "a11y-high-contrast", "a11y-reduced-motion");
+        contrastToggle.checked = false;
+        motionToggle.checked = false;
+        showToast("Accessibility preferences reset.");
+      });
+    }
+
+    // Boot Application
+    window.addEventListener("DOMContentLoaded", () => {
+      updateHeaderIndicators();
+      initAccessibilitySuite();
+      renderRoute();
+
+      // Hash Router
+      window.addEventListener("hashchange", renderRoute);
+
+      // Mobile Menu
+      const mobileBtn = document.getElementById("mobile-menu-btn");
+      const mobileMenu = document.getElementById("mobile-menu");
+      mobileBtn.addEventListener("click", () => {
+        const hidden = mobileMenu.classList.toggle("hidden");
+        mobileBtn.setAttribute("aria-expanded", String(!hidden));
+      });
+      document.querySelectorAll(".mobile-nav-link").forEach(l => {
+        l.addEventListener("click", () => mobileMenu.classList.add("hidden"));
+      });
+
+      // Bag & Quick View Controls
+      document.getElementById("open-bag-btn").addEventListener("click", openBagDrawer);
+      document.getElementById("close-bag-btn").addEventListener("click", closeBagDrawer);
+      document.getElementById("bag-drawer-backdrop").addEventListener("click", closeBagDrawer);
+      document.getElementById("close-qv-btn").addEventListener("click", closeQuickView);
+      document.getElementById("quickview-modal").addEventListener("click", (e) => {
+        if (e.target.id === "quickview-modal") closeQuickView();
+      });
+
+      // Escape key closes modals/drawers
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeQuickView();
+          closeBagDrawer();
+          document.getElementById("a11y-panel").classList.add("hidden");
+        }
+      });
+    });
+  </script>
+</body>
+</html>
