@@ -1272,6 +1272,82 @@
       transform: scale(1.06);
     }
 
+    /* Fix 1: Keep side padding on all pages & prevent mobile horizontal shift */
+    html, body {
+      overflow-x: hidden;
+    }
+    .container.hero,
+    .container.section,
+    .container.section-sm {
+      padding-left: 1.4rem;
+      padding-right: 1.4rem;
+    }
+
+    /* Fix 2: Larger, always-round logo */
+    .brand-monogram {
+      width: 60px;
+      height: 60px;
+      min-width: 60px;
+      min-height: 60px;
+      flex-shrink: 0;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      overflow: hidden;
+      padding: 0;
+    }
+    .brand-monogram img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      display: block;
+    }
+
+    /* Fix 3: Clean mobile header fit (no wrapping or right-edge overflow) */
+    @media (max-width: 600px) {
+      .nav-wrap {
+        padding: 0.65rem 0.85rem;
+        gap: 0.4rem;
+      }
+      .brand {
+        gap: 0.5rem;
+        min-width: 0;
+      }
+      .brand-monogram {
+        width: 52px;
+        height: 52px;
+        min-width: 52px;
+        min-height: 52px;
+      }
+      .brand-title {
+        font-size: 1rem;
+        letter-spacing: 0.07em;
+        white-space: nowrap;
+      }
+      .brand-sub {
+        font-size: 0.54rem;
+        letter-spacing: 0.1em;
+        white-space: nowrap;
+      }
+      .nav-actions {
+        gap: 0.25rem;
+        flex-shrink: 0;
+      }
+      .icon-btn {
+        height: 32px;
+        min-width: 32px;
+        padding: 0 0.42rem;
+        gap: 0.2rem;
+        font-size: 0.72rem;
+      }
+      .badge {
+        min-width: 15px;
+        height: 15px;
+        font-size: 0.6rem;
+        padding: 0 3px;
+      }
+    }
+
   </style>
 </head>
 <body>
