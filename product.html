@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Signature Creation | DIVINE RAY by Bhagyashree</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <meta name="description" content="Explore detailed photos, drape videos, fabric care, and verified customer reviews from Divine Ray by Bhagyashree, Akola." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+</head>
+<body data-page="product">
+  <div id="siteHeader"></div>
+
+  <main>
+    <div class="container section" style="padding-top:2.2rem;">
+      <!-- Dynamic Breadcrumb -->
+      <nav class="pdp-breadcrumb" id="pdpBreadcrumb" aria-label="Breadcrumb">
+        <a href="index.html">Home</a> <span>/</span>
+        <a href="shop.html">Collection</a> <span>/</span>
+        <span id="pdpCrumbName">Loading piece...</span>
+      </nav>
+
+      <!-- Main Myntra-Style Product Showcase (Populated via ?id=...) -->
+      <div id="pdpContainer">
+        <div class="lux-card" style="text-align:center; padding:3rem 1.5rem;">
+          Loading signature creation...
+        </div>
+      </div>
+
+      <!-- Public Customer Reviews Section -->
+      <section class="reviews-section" id="pdpReviewsSection" style="display:none;">
+        <span class="eyebrow">Verified Client Feedback</span>
+        <h2 class="section-title">Customer Ratings & Reviews</h2>
+        <div class="reviews-grid">
+          <!-- Left: Rating Summary + Write a Review Form -->
+          <div style="display:grid; gap:1.35rem;">
+            <div class="lux-card rating-summary-card" id="pdpRatingSummary"></div>
+
+            <div class="lux-card">
+              <span class="eyebrow">Share Your Experience</span>
+              <h3 style="font-family:var(--font-serif); font-size:1.6rem; color:#fff; margin-bottom:0.85rem;">Write a Product Review</h3>
+              <form id="reviewForm" onsubmit="submitProductReview(event)">
+                <div class="form-group">
+                  <label class="form-label">Your Rating *</label>
+                  <div class="star-picker" id="reviewStarPicker" role="radiogroup" aria-label="Select rating">
+                    <button type="button" class="star-btn active" onclick="setReviewRating(1)" aria-label="1 Star">★</button>
+                    <button type="button" class="star-btn active" onclick="setReviewRating(2)" aria-label="2 Stars">★</button>
+                    <button type="button" class="star-btn active" onclick="setReviewRating(3)" aria-label="3 Stars">★</button>
+                    <button type="button" class="star-btn active" onclick="setReviewRating(4)" aria-label="4 Stars">★</button>
+                    <button type="button" class="star-btn active" onclick="setReviewRating(5)" aria-label="5 Stars">★</button>
+                  </div>
+                  <input type="hidden" id="revRatingInput" value="5" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="revNameInput">Your Name *</label>
+                  <input class="input-field" id="revNameInput" required placeholder="e.g., Priya Kulkarni" maxlength="80" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="revCommentInput">Your Review *</label>
+                  <textarea class="textarea-field" id="revCommentInput" rows="3" required placeholder="Share your thoughts on fabric feel, zari quality, colour accuracy, and drape..." maxlength="1000"></textarea>
+                </div>
+                <button type="submit" class="btn btn-gold" style="width:100%;">Post Public Review</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Right: Public Reviews Feed -->
+          <div>
+            <div id="pdpReviewsList" class="reviews-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Similar Creations Row -->
+      <section style="margin-top:4rem; padding-top:2.8rem; border-top:1px solid rgba(243,220,159,0.16);" id="pdpSimilarSection">
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:1rem; margin-bottom:1.8rem;">
+          <div>
+            <span class="eyebrow">Curated Pairing</span>
+            <h2 class="section-title">Similar Creations You May Love</h2>
+          </div>
+          <a class="btn btn-outline btn-sm" href="shop.html">View All Collection →</a>
+        </div>
+        <div class="product-grid" id="pdpSimilarGrid"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Sticky Mobile Buying Bar -->
+  <div class="pdp-sticky-bar" id="pdpStickyBar"></div>
+
+  <div id="siteFooter"></div>
+  <script src="app.js"></script>
+</body>
+</html>

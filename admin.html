@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Executive Admin Desk | DIVINE RAY by Bhagyashree</title>
   <link rel="icon" type="image/png" href="logo.png" />
-  <meta name="description" content="Divine Ray by Bhagyashree Admin Desk — Orders, Catalogue Editor, Cloud Sync, WhatsApp Lookbook PDF & CSV Reports." />
+  <meta name="description" content="Divine Ray by Bhagyashree Admin Desk — Orders, Multi-Media Catalogue Editor, Public Reviews Moderation, Cloud Sync & PDFs." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
@@ -18,7 +18,7 @@
     <div class="container section">
       <span class="eyebrow">Executive Boutique Management</span>
       <h1 class="section-title">Divine Ray Admin Desk</h1>
-      <p class="lead" style="margin:0.5rem 0 2rem;">Dedicated management workspace for cloud-synced orders, live catalogue pricing, photo/video uploads, Branded PDF Invoices, WhatsApp Lookbooks, and CSV sales reports.</p>
+      <p class="lead" style="margin:0.5rem 0 2rem;">Manage cloud-synced orders, multi-photo/video swipe galleries, live catalogue pricing, public product reviews, Branded PDF Invoices, and WhatsApp Lookbooks.</p>
 
       <div id="adminLoginView" class="lux-card" style="max-width:500px;">
         <h2 style="font-family:var(--font-serif); font-size:1.8rem; color:#fff; margin-bottom:0.5rem;">Admin Desk Sign In</h2>
@@ -50,6 +50,7 @@
           <aside class="admin-sidebar" aria-label="Admin Navigation">
             <button class="admin-nav-btn active" onclick="switchAdminSection('orders', this)"><span>📦 Orders</span><span class="admin-count-pill" id="navCntOrders">0</span></button>
             <button class="admin-nav-btn" onclick="switchAdminSection('catalog', this)"><span>🧵 Catalogue</span><span class="admin-count-pill" id="navCntCatalog">0</span></button>
+            <button class="admin-nav-btn" onclick="switchAdminSection('reviews', this)"><span>⭐ Reviews</span><span class="admin-count-pill" id="navCntReviews">0</span></button>
             <button class="admin-nav-btn" onclick="switchAdminSection('bookings', this)"><span>📅 Styling Calls</span><span class="admin-count-pill" id="navCntBookings">0</span></button>
             <button class="admin-nav-btn" onclick="switchAdminSection('customers', this)"><span>👥 Clients</span><span class="admin-count-pill" id="navCntCustomers">0</span></button>
             <div style="border-top:1px solid rgba(243,220,159,0.16); margin:0.45rem 0; padding-top:0.6rem; display:grid; gap:0.45rem;">
@@ -62,19 +63,17 @@
           <div>
             <!-- Admin Orders -->
             <div id="admTab-orders">
-              <div style="display:flex; gap:0.8rem; flex-wrap:wrap; margin-bottom:1rem; justify-content:space-between; align-items:center;">
-                <div style="display:flex; gap:0.75rem; flex-wrap:wrap; flex:1;">
-                  <input class="input-field" id="adminOrderSearch" placeholder="Search Order ID, Customer Name, Phone..." oninput="renderAdminOrders()" style="max-width:320px;" />
-                  <select class="select-field" id="adminOrderStatusFilter" onchange="renderAdminOrders()" style="max-width:210px;">
-                    <option value="All">All Statuses</option>
-                    <option value="Pending">Pending</option>
-                    <option value="Confirmed">Confirmed</option>
-                    <option value="Packed">Packed</option>
-                    <option value="Dispatched">Dispatched</option>
-                    <option value="Delivered">Delivered</option>
-                    <option value="Cancelled">Cancelled</option>
-                  </select>
-                </div>
+              <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1rem;">
+                <input class="input-field" id="adminOrderSearch" placeholder="Search Order ID, Customer Name, Phone..." oninput="renderAdminOrders()" style="max-width:320px;" />
+                <select class="select-field" id="adminOrderStatusFilter" onchange="renderAdminOrders()" style="max-width:210px;">
+                  <option value="All">All Statuses</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Confirmed">Confirmed</option>
+                  <option value="Packed">Packed</option>
+                  <option value="Dispatched">Dispatched</option>
+                  <option value="Delivered">Delivered</option>
+                  <option value="Cancelled">Cancelled</option>
+                </select>
               </div>
               <div class="table-wrap" id="adminOrdersTable"></div>
             </div>
@@ -84,7 +83,7 @@
               <div class="glass-panel" style="padding:1.15rem 1.35rem; margin-bottom:1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
                 <div>
                   <h3 style="font-family:var(--font-serif); font-size:1.5rem; color:#fff;">Catalogue Manager</h3>
-                  <p style="font-size:0.82rem; color:var(--text-soft);">Edit prices inline, upload photos or showcase videos to cloud, or reset default 12 items. <span style="color:var(--gold-light);">(Internal Ceiling: ₹5,000)</span></p>
+                  <p style="font-size:0.82rem; color:var(--text-soft);">Swipe table sideways on mobile for quick price edit, multi-photo gallery editor, and live product page links. <span style="color:var(--gold-light);">(Internal Ceiling: ₹5,000)</span></p>
                 </div>
                 <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
                   <button class="btn btn-gold btn-sm" onclick="openProductEditor(null)">＋ Add New Product</button>
@@ -92,6 +91,15 @@
                 </div>
               </div>
               <div class="table-wrap" id="adminCatalogTable"></div>
+            </div>
+
+            <!-- Admin Public Reviews Moderation -->
+            <div id="admTab-reviews" style="display:none;">
+              <div class="glass-panel" style="padding:1.15rem 1.35rem; margin-bottom:1.25rem;">
+                <h3 style="font-family:var(--font-serif); font-size:1.5rem; color:#fff;">Public Product Reviews</h3>
+                <p style="font-size:0.82rem; color:var(--text-soft);">Monitor customer ratings posted on individual product pages and remove any spam or unwanted reviews.</p>
+              </div>
+              <div class="table-wrap" id="adminReviewsTable"></div>
             </div>
 
             <!-- Admin Bookings -->
@@ -110,7 +118,7 @@
   </main>
   <div id="siteFooter"></div>
 
-  <!-- Admin Product Editor Modal -->
+  <!-- Admin Product Editor Modal (Cover + Multi-Photo/Video Swipe Gallery) -->
   <div class="modal" id="productEditorModal" role="dialog" aria-modal="true" aria-label="Edit or Add Product">
     <div class="drawer-head" style="border-radius:23px 23px 0 0;">
       <div id="editorModalTitle" style="font-family:var(--font-serif); font-size:1.5rem;">Add New Product</div>
@@ -121,20 +129,37 @@
         <input type="hidden" id="prodEditId" />
         <input type="hidden" id="prodUploadedDataUrl" />
 
-        <label class="form-label">Catalogue Photo or Showcase Video (Upload or Paste URL)</label>
+        <!-- Primary Cover Media -->
+        <label class="form-label">1. Main Cover Photo or Video</label>
         <div class="img-editor-box">
           <div class="img-preview-frame" id="editorImgPreview"></div>
           <div style="width:100%; display:grid; gap:0.65rem;">
             <div style="display:flex; gap:0.55rem; flex-wrap:wrap; align-items:center;">
               <label class="file-upload-label">
-                📷 Upload Photo / Video
+                📷 Upload Cover
                 <input type="file" id="prodFileInput" accept="image/*,video/mp4,video/webm,video/quicktime" style="display:none;" onchange="handleProductMediaUpload(event)" />
               </label>
               <button type="button" class="btn btn-ghost btn-sm" onclick="clearProductImage()">Use Woven Art</button>
             </div>
-            <input class="input-field" id="prodImgUrl" placeholder="Or paste image / .mp4 URL (e.g., paithani.mp4 or https://...)" oninput="handleProductUrlInput(this.value)" />
-            <small style="color:var(--muted); font-size:0.74rem;">With Live Cloud Sync active, photos & MP4 videos upload directly to your PythonAnywhere server.</small>
+            <input class="input-field" id="prodImgUrl" placeholder="Or paste cover image / .mp4 URL (e.g., paithani.mp4)" oninput="handleProductUrlInput(this.value)" />
           </div>
+        </div>
+
+        <!-- Multi-Photo / Video Swipe Gallery Manager -->
+        <label class="form-label">2. Swipe Gallery — Extra Angles & Drape Videos (Myntra-Style Carousel)</label>
+        <div class="gallery-manager-box">
+          <div style="display:flex; gap:0.55rem; flex-wrap:wrap; align-items:center; margin-bottom:0.7rem;">
+            <label class="file-upload-label">
+              🖼 Add Multiple Photos / Videos
+              <input type="file" id="prodGalleryFiles" accept="image/*,video/mp4,video/webm,video/quicktime" multiple style="display:none;" onchange="handleGalleryFilesUpload(event)" />
+            </label>
+            <small style="color:var(--muted); font-size:0.74rem;">Select multiple angles (full drape, pallu, border, video reel) at once.</small>
+          </div>
+          <div style="display:flex; gap:0.5rem;">
+            <input class="input-field" id="prodGalleryUrlInput" placeholder="Or paste extra photo / .mp4 URL & tap Add" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="addGalleryUrl()">+ Add</button>
+          </div>
+          <div class="gallery-manager-grid" id="editorGalleryList"></div>
         </div>
 
         <div class="form-row">

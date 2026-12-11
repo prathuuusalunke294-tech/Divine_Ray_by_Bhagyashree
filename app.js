@@ -1,6 +1,6 @@
 /* =====================================================================
-   DIVINE RAY BY BHAGYASHREE — ENTERPRISE MULTIPAGE CORE ENGINE
-   Live PythonAnywhere Cloud Sync + Shared Cart/Auth + Automated PDFs
+   DIVINE RAY BY BHAGYASHREE — ENTERPRISE MULTIPAGE CORE ENGINE v2.0
+   Live Cloud Sync + Myntra-Style Product Pages + Swipe Gallery + Reviews + PDFs
 ===================================================================== */
 const API_CONFIG = {
   USE_BACKEND: true,
@@ -14,18 +14,18 @@ const API_CONFIG = {
 const isCloudConfigured = () => API_CONFIG.USE_BACKEND && !API_CONFIG.BASE_URL.includes("YOUR_USERNAME");
 
 const DEFAULT_PRODUCTS = [
-  { id: "DR-SAR-01", name: "Mul Cotton Saree", category: "Handloom & Prints", price: 1450, color: "Ivory Cream & Soft Gold Zari", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "In Stock", featured: true, img: "", palette: ["#6D4C3D", "#D9C3A3", "#2A1B14"], desc: "Feather-light, breathable handspun mulmul cotton drape finished with a delicate zari border—effortless grace for warm Indian days." },
-  { id: "DR-SAR-02", name: "Super Net Saree", category: "Contemporary Drapes", price: 1850, color: "Blush Rose & Champagne", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "In Stock", featured: false, img: "", palette: ["#6B2D3E", "#C98A99", "#240D15"], desc: "Graceful airy super net drape featuring subtle shimmer motifs and crisp scalloped edging for receptions and evening gatherings." },
-  { id: "DR-SAR-03", name: "Patola Silk", category: "Heritage Silks", price: 4650, color: "Royal Garnet & Mustard Gold", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "Limited Pieces", featured: true, img: "", palette: ["#6A1D30", "#D4AF5A", "#1E4D40"], desc: "Iconic Patola-inspired geometric silk weave in jewel hues with a richly woven pallu—a standout celebratory heirloom drape." },
-  { id: "DR-SAR-04", name: "Katan Silk", category: "Heritage Silks", price: 4450, color: "Deep Emerald & Antique Gold", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "In Stock", featured: false, img: "", palette: ["#153B34", "#D4AF5A", "#0D2420"], desc: "Lustrous twisted-yarn Katan silk boasting intricate floral butis and a regal Banarasi-inspired zari border." },
-  { id: "DR-SAR-05", name: "Mashru Silk", category: "Heritage Silks", price: 3950, color: "Saffron Plum & Satin Sheen", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "In Stock", featured: false, img: "", palette: ["#5E2341", "#D49B4B", "#2A0F1D"], desc: "Traditional satin-faced Mashru weave offering liquid silk gleam outside and soft breathable cotton comfort within." },
-  { id: "DR-SAR-06", name: "Maheshwari", category: "Handloom & Prints", price: 3250, color: "Peacock Teal & Temple Zari", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "In Stock", featured: true, img: "", palette: ["#1A4B5C", "#D4AF37", "#0E2933"], desc: "Timeless Narmada-inspired Maheshwari weave crafted with reversible geometric borders and understated royal sheen." },
-  { id: "DR-SAR-07", name: "Bagru Printed", category: "Handloom & Prints", price: 1950, color: "Indigo & Madder Earth", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "In Stock", featured: false, img: "", palette: ["#24344D", "#C76B4E", "#121B29"], desc: "Authentic Rajasthan Bagru block-printed weave crafted in earthy natural tones with rhythmic botanical motifs." },
-  { id: "DR-SAR-08", name: "Chiffon", category: "Contemporary Drapes", price: 1650, color: "Midnight Wine & Silver Dust", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "In Stock", featured: false, img: "", palette: ["#4A1A2E", "#A65A76", "#1D0912"], desc: "Fluid, weightless chiffon that drapes like silk mist—tailored for effortless poise from daytime luncheons to soirées." },
-  { id: "DR-SAR-09", name: "Georgette", category: "Contemporary Drapes", price: 2150, color: "Champagne Mauve & Fine Zari", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "In Stock", featured: false, img: "", palette: ["#523247", "#C6939D", "#23141F"], desc: "Textured flowy georgette drape with crisp pleats, flattering silhouette, and luminous festive border detailing." },
-  { id: "DR-SAR-10", name: "Bandhani Printed Saree", category: "Handloom & Prints", price: 2450, color: "Sindoor Crimson & Gold Dots", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "In Stock", featured: false, img: "", palette: ["#8B1E24", "#E2B14C", "#3D0A0F"], desc: "Vibrant festive Bandhani print studded with traditional dot motifs and contrast golden edging." },
-  { id: "DR-SAR-11", name: "Paithani", category: "Heritage Silks", price: 4950, color: "Maharashtrian Magenta & Peacock Gold", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "Limited Pieces", featured: true, img: "", palette: ["#7A163F", "#E3C16F", "#1B5647"], desc: "Pride of Maharashtra—luminous Paithani specialty drape graced with signature peacock-motif pallu and oblique square borders." },
-  { id: "DR-SAR-12", name: "Tussar", category: "Heritage Silks", price: 4200, color: "Raw Honey Gold & Temple Rust", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "In Stock", featured: false, img: "", palette: ["#8F6836", "#DFC08A", "#3B2416"], desc: "Richly textured Tussar silk featuring organic raw-gold slub lustre and artisanal hand-inspired borders for dignified elegance." }
+  { id: "DR-SAR-01", name: "Mul Cotton Saree", category: "Handloom & Prints", price: 1450, color: "Ivory Cream & Soft Gold Zari", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "In Stock", featured: true, img: "", gallery: [], palette: ["#6D4C3D", "#D9C3A3", "#2A1B14"], desc: "Feather-light, breathable handspun mulmul cotton drape finished with a delicate zari border—effortless grace for warm Indian days." },
+  { id: "DR-SAR-02", name: "Super Net Saree", category: "Contemporary Drapes", price: 1850, color: "Blush Rose & Champagne", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "In Stock", featured: false, img: "", gallery: [], palette: ["#6B2D3E", "#C98A99", "#240D15"], desc: "Graceful airy super net drape featuring subtle shimmer motifs and crisp scalloped edging for receptions and evening gatherings." },
+  { id: "DR-SAR-03", name: "Patola Silk", category: "Heritage Silks", price: 4650, color: "Royal Garnet & Mustard Gold", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "Limited Pieces", featured: true, img: "", gallery: [], palette: ["#6A1D30", "#D4AF5A", "#1E4D40"], desc: "Iconic Patola-inspired geometric silk weave in jewel hues with a richly woven pallu—a standout celebratory heirloom drape." },
+  { id: "DR-SAR-04", name: "Katan Silk", category: "Heritage Silks", price: 4450, color: "Deep Emerald & Antique Gold", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "In Stock", featured: false, img: "", gallery: [], palette: ["#153B34", "#D4AF5A", "#0D2420"], desc: "Lustrous twisted-yarn Katan silk boasting intricate floral butis and a regal Banarasi-inspired zari border." },
+  { id: "DR-SAR-05", name: "Mashru Silk", category: "Heritage Silks", price: 3950, color: "Saffron Plum & Satin Sheen", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "In Stock", featured: false, img: "", gallery: [], palette: ["#5E2341", "#D49B4B", "#2A0F1D"], desc: "Traditional satin-faced Mashru weave offering liquid silk gleam outside and soft breathable cotton comfort within." },
+  { id: "DR-SAR-06", name: "Maheshwari", category: "Handloom & Prints", price: 3250, color: "Peacock Teal & Temple Zari", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "In Stock", featured: true, img: "", gallery: [], palette: ["#1A4B5C", "#D4AF37", "#0E2933"], desc: "Timeless Narmada-inspired Maheshwari weave crafted with reversible geometric borders and understated royal sheen." },
+  { id: "DR-SAR-07", name: "Bagru Printed", category: "Handloom & Prints", price: 1950, color: "Indigo & Madder Earth", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "In Stock", featured: false, img: "", gallery: [], palette: ["#24344D", "#C76B4E", "#121B29"], desc: "Authentic Rajasthan Bagru block-printed weave crafted in earthy natural tones with rhythmic botanical motifs." },
+  { id: "DR-SAR-08", name: "Chiffon", category: "Contemporary Drapes", price: 1650, color: "Midnight Wine & Silver Dust", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "In Stock", featured: false, img: "", gallery: [], palette: ["#4A1A2E", "#A65A76", "#1D0912"], desc: "Fluid, weightless chiffon that drapes like silk mist—tailored for effortless poise from daytime luncheons to soirées." },
+  { id: "DR-SAR-09", name: "Georgette", category: "Contemporary Drapes", price: 2150, color: "Champagne Mauve & Fine Zari", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "In Stock", featured: false, img: "", gallery: [], palette: ["#523247", "#C6939D", "#23141F"], desc: "Textured flowy georgette drape with crisp pleats, flattering silhouette, and luminous festive border detailing." },
+  { id: "DR-SAR-10", name: "Bandhani Printed Saree", category: "Handloom & Prints", price: 2450, color: "Sindoor Crimson & Gold Dots", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "In Stock", featured: false, img: "", gallery: [], palette: ["#8B1E24", "#E2B14C", "#3D0A0F"], desc: "Vibrant festive Bandhani print studded with traditional dot motifs and contrast golden edging." },
+  { id: "DR-SAR-11", name: "Paithani", category: "Heritage Silks", price: 4950, color: "Maharashtrian Magenta & Peacock Gold", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "Limited Pieces", featured: true, img: "", gallery: [], palette: ["#7A163F", "#E3C16F", "#1B5647"], desc: "Pride of Maharashtra—luminous Paithani specialty drape graced with signature peacock-motif pallu and oblique square borders." },
+  { id: "DR-SAR-12", name: "Tussar", category: "Heritage Silks", price: 4200, color: "Raw Honey Gold & Temple Rust", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "In Stock", featured: false, img: "", gallery: [], palette: ["#8F6836", "#DFC08A", "#3B2416"], desc: "Richly textured Tussar silk featuring organic raw-gold slub lustre and artisanal hand-inspired borders for dignified elegance." }
 ];
 
 const STORAGE_KEYS = {
@@ -33,6 +33,7 @@ const STORAGE_KEYS = {
   ORDERS: "dr_v3_orders",
   CUSTOMERS: "dr_v3_customers",
   BOOKINGS: "dr_v3_bookings",
+  REVIEWS: "dr_v3_reviews",
   CART: "dr_v3_cart",
   WISHLIST: "dr_v3_wishlist",
   USER: "dr_v3_active_user",
@@ -47,8 +48,15 @@ const saveLS = (k, v) => {
   catch { showToast("Device storage limit reached! Use Cloud Sync or direct media URLs."); return false; }
 };
 
+function normalizeProducts(list) {
+  return (list || []).map(p => ({
+    ...p,
+    gallery: Array.isArray(p.gallery) ? p.gallery.filter(Boolean) : []
+  }));
+}
+
 let state = {
-  products: loadLS(STORAGE_KEYS.PRODUCTS, null) || JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)),
+  products: normalizeProducts(loadLS(STORAGE_KEYS.PRODUCTS, null) || JSON.parse(JSON.stringify(DEFAULT_PRODUCTS))),
   orders: loadLS(STORAGE_KEYS.ORDERS, [{
     id: "DR-1042", date: new Date().toLocaleDateString("en-IN"),
     customerName: "Ananya Deshmukh", customerEmail: "ananya.demo@example.com",
@@ -63,6 +71,7 @@ let state = {
     password: "demo123", joined: new Date().toLocaleDateString("en-IN")
   }]),
   bookings: loadLS(STORAGE_KEYS.BOOKINGS, []),
+  reviews: loadLS(STORAGE_KEYS.REVIEWS, []),
   cart: loadLS(STORAGE_KEYS.CART, []),
   wishlist: loadLS(STORAGE_KEYS.WISHLIST, []),
   activeUser: loadLS(STORAGE_KEYS.USER, null),
@@ -73,12 +82,32 @@ let state = {
   activeCategory: "All",
   maxPriceFilter: 5000,
   couponApplied: false,
-  currentPage: document.body.dataset.page || "home"
+  currentPage: document.body.dataset.page || "home",
+  currentPdpId: null,
+  currentPdpReviews: [],
+  editorGallery: []
 };
 saveLS(STORAGE_KEYS.PRODUCTS, state.products);
 
 function escapeHTML(str) {
   return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function getProductMediaList(prod) {
+  const list = [];
+  const main = (prod?.img || "").trim();
+  if (main) list.push(main);
+  if (Array.isArray(prod?.gallery)) {
+    prod.gallery.forEach(item => {
+      const clean = String(item || "").trim();
+      if (clean && !list.includes(clean)) list.push(clean);
+    });
+  }
+  return list;
+}
+
+function productUrl(id) {
+  return `product.html?id=${encodeURIComponent(id)}`;
 }
 
 /* =====================================================================
@@ -88,7 +117,6 @@ function injectGlobalShell() {
   const page = state.currentPage;
   const isAdminPage = page === "admin";
 
-  // Ambient Background
   if (!document.querySelector(".ambient-stage")) {
     document.body.insertAdjacentHTML("afterbegin", `
       <div class="ambient-stage" aria-hidden="true"></div>
@@ -98,7 +126,6 @@ function injectGlobalShell() {
     `);
   }
 
-  // Header Slot
   const headerSlot = document.getElementById("siteHeader");
   if (headerSlot) {
     const navItems = [
@@ -133,7 +160,7 @@ function injectGlobalShell() {
           </a>
 
           <nav class="nav-links" aria-label="Main Navigation">
-            ${navItems.map(n => `<a class="nav-link ${page === n.id ? "active" : ""}" href="${n.href}">${n.label}</a>`).join("")}
+            ${navItems.map(n => `<a class="nav-link ${(page === n.id || (page === "product" && n.id === "shop")) ? "active" : ""}" href="${n.href}">${n.label}</a>`).join("")}
             ${isAdminPage ? `<a class="nav-link active" href="admin.html">Admin Desk</a>` : ""}
           </nav>
 
@@ -146,14 +173,13 @@ function injectGlobalShell() {
         </div>
 
         <div class="mobile-nav" id="mobileNav">
-          ${navItems.map(n => `<a class="nav-link ${page === n.id ? "active" : ""}" href="${n.href}">${n.label}</a>`).join("")}
+          ${navItems.map(n => `<a class="nav-link ${(page === n.id || (page === "product" && n.id === "shop")) ? "active" : ""}" href="${n.href}">${n.label}</a>`).join("")}
           <a class="nav-link ${isAdminPage ? "active" : ""}" href="admin.html">Admin Desk</a>
         </div>
       </header>
     `;
   }
 
-  // Footer Slot
   const footerSlot = document.getElementById("siteFooter");
   if (footerSlot) {
     footerSlot.innerHTML = `
@@ -207,7 +233,6 @@ function injectGlobalShell() {
     `;
   }
 
-  // Shared Overlays, Cart Drawer, Quick View, Accessibility Modal & Floating CTAs
   if (!document.getElementById("overlay")) {
     const floatingCtas = isAdminPage ? "" : `
       <a class="ig-float" href="https://www.instagram.com/divineray_by_bhagyashree?fqnt=YjhteHRwbnp4YWhx" target="_blank" rel="noopener" aria-label="Follow Divine Ray on Instagram">
@@ -316,11 +341,12 @@ function updateCloudBadge() {
 async function syncPublicCatalogue() {
   const res = await apiRequest("/products", "GET");
   if (res && Array.isArray(res.products) && res.products.length) {
-    state.products = res.products;
+    state.products = normalizeProducts(res.products);
     saveLS(STORAGE_KEYS.PRODUCTS, state.products);
     if (state.currentPage === "home") renderHome();
     if (state.currentPage === "shop") renderShop();
     if (state.currentPage === "account") renderAccountView();
+    if (state.currentPage === "product") renderProductPage();
   }
 }
 
@@ -339,14 +365,16 @@ async function syncAdminDashboardFromCloud(silent = false) {
   if (!state.isAdmin || !state.adminToken) return;
   const res = await apiRequest("/admin/dashboard", "GET", null, true);
   if (res && !res._error) {
-    if (Array.isArray(res.products)) state.products = res.products;
+    if (Array.isArray(res.products)) state.products = normalizeProducts(res.products);
     if (Array.isArray(res.orders)) state.orders = res.orders;
     if (Array.isArray(res.bookings)) state.bookings = res.bookings;
     if (Array.isArray(res.customers)) state.customers = res.customers;
+    if (Array.isArray(res.reviews)) state.reviews = res.reviews;
     saveLS(STORAGE_KEYS.PRODUCTS, state.products);
     saveLS(STORAGE_KEYS.ORDERS, state.orders);
     saveLS(STORAGE_KEYS.BOOKINGS, state.bookings);
     saveLS(STORAGE_KEYS.CUSTOMERS, state.customers);
+    saveLS(STORAGE_KEYS.REVIEWS, state.reviews);
     renderAdminView(false);
     if (!silent) showToast("Synced live data from cloud ☁️");
   }
@@ -387,15 +415,426 @@ function generateWovenSVG(prod) {
   `;
 }
 
+function renderMediaTag(src, altText = "Divine Ray Creation", withMuteBtn = false) {
+  const clean = (src || "").trim();
+  if (isVideoMedia(clean)) {
+    const muteControl = withMuteBtn
+      ? `<button type="button" class="pdp-mute-btn" onclick="toggleSlideMute(this)">🔇 Sound Off</button>`
+      : "";
+    return `<video src="${escapeHTML(clean)}" autoplay muted loop playsinline aria-label="${escapeHTML(altText)}"></video>${muteControl}`;
+  }
+  return `<img src="${escapeHTML(clean)}" alt="${escapeHTML(altText)}" loading="lazy" />`;
+}
+
 function renderProductMedia(prod) {
-  const src = (prod.img || "").trim();
-  if (src) {
-    if (isVideoMedia(src)) {
-      return `<video src="${escapeHTML(src)}" autoplay muted loop playsinline aria-label="${escapeHTML(prod.name)}"></video>`;
-    }
-    return `<img src="${escapeHTML(src)}" alt="${escapeHTML(prod.name)}" loading="lazy" />`;
+  const mediaList = getProductMediaList(prod);
+  if (mediaList.length) {
+    return renderMediaTag(mediaList[0], prod.name, false);
   }
   return generateWovenSVG(prod);
+}
+
+/* =====================================================================
+   MYNTRA-STYLE PRODUCT DETAIL PAGE (product.html?id=...)
+===================================================================== */
+function getProductFromUrl() {
+  const id = new URLSearchParams(location.search).get("id");
+  if (id) {
+    const found = state.products.find(p => p.id === id);
+    if (found) return found;
+  }
+  return state.products[0] || null;
+}
+
+function toggleSlideMute(btn) {
+  const video = btn.parentElement?.querySelector("video");
+  if (!video) return;
+  video.muted = !video.muted;
+  btn.textContent = video.muted ? "🔇 Sound Off" : "🔊 Sound On";
+}
+
+function scrollToPdpSlide(idx) {
+  const track = document.getElementById("pdpSwipeTrack");
+  if (!track) return;
+  const slides = track.querySelectorAll(".pdp-slide");
+  const targetIdx = Math.max(0, Math.min(idx, slides.length - 1));
+  track.scrollTo({ left: targetIdx * track.clientWidth, behavior: "smooth" });
+  updatePdpSlideIndicators(targetIdx, slides.length);
+}
+
+function stepPdpSlide(delta) {
+  const track = document.getElementById("pdpSwipeTrack");
+  if (!track) return;
+  const total = track.querySelectorAll(".pdp-slide").length;
+  const current = Math.round(track.scrollLeft / Math.max(track.clientWidth, 1));
+  scrollToPdpSlide((current + delta + total) % total);
+}
+
+function updatePdpSlideIndicators(activeIdx, total) {
+  const counter = document.getElementById("pdpCounter");
+  if (counter) counter.textContent = `${activeIdx + 1} / ${total}`;
+  document.querySelectorAll("#pdpDots .pdp-dot").forEach((d, i) => d.classList.toggle("active", i === activeIdx));
+  document.querySelectorAll("#pdpThumbs .pdp-thumb").forEach((t, i) => t.classList.toggle("active", i === activeIdx));
+}
+
+function bindPdpSwipeObserver() {
+  const track = document.getElementById("pdpSwipeTrack");
+  if (!track) return;
+  let timer = null;
+  track.addEventListener("scroll", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const total = track.querySelectorAll(".pdp-slide").length;
+      const idx = Math.round(track.scrollLeft / Math.max(track.clientWidth, 1));
+      updatePdpSlideIndicators(Math.max(0, Math.min(idx, total - 1)), total);
+    }, 60);
+  }, { passive: true });
+}
+
+async function shareCurrentProduct(id) {
+  const p = state.products.find(x => x.id === id);
+  if (!p) return;
+  const url = `${location.origin}${location.pathname}?id=${encodeURIComponent(p.id)}`;
+  const shareData = {
+    title: `${p.name} | Divine Ray by Bhagyashree`,
+    text: `Check out ${p.name} (₹${Number(p.price).toLocaleString("en-IN")}) from Divine Ray by Bhagyashree, Akola:`,
+    url
+  };
+  if (navigator.share) {
+    try { await navigator.share(shareData); return; } catch {}
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast("Product link copied! Ready to share 🔗");
+  } catch {
+    showToast(url);
+  }
+}
+
+function getFabricCareHint(p) {
+  const cat = (p.category || "").toLowerCase();
+  if (cat.includes("silk") || /paithani|patola|katan|mashru|tussar/i.test(p.name)) {
+    return "Strict Dry Clean only. Store wrapped in breathable white muslin cloth away from direct sunlight. Refold every 3–4 months along opposite creases to protect delicate zari threads.";
+  }
+  return "Gentle cold hand wash separately using mild liquid detergent, or soft dry clean. Dry in natural shade and warm-iron on reverse to preserve weave sheen and artisanal prints.";
+}
+
+function renderProductPage() {
+  const container = document.getElementById("pdpContainer");
+  if (!container) return;
+
+  const p = getProductFromUrl();
+  if (!p) {
+    container.innerHTML = `<div class="lux-card" style="text-align:center; padding:3rem;">Product not found. <a href="shop.html" style="color:var(--gold-light); text-decoration:underline;">Return to Collection</a></div>`;
+    return;
+  }
+
+  state.currentPdpId = p.id;
+  document.title = `${p.name} | DIVINE RAY by Bhagyashree`;
+  const crumb = document.getElementById("pdpCrumbName");
+  if (crumb) crumb.textContent = p.name;
+
+  const mediaList = getProductMediaList(p);
+  const hasSlides = mediaList.length > 0;
+  const totalSlides = hasSlides ? mediaList.length : 1;
+  const wished = state.wishlist.includes(p.id);
+  const isOut = p.stock === "Out of Stock";
+
+  const liveUrl = `${location.origin}${location.pathname}?id=${encodeURIComponent(p.id)}`;
+  const waText = encodeURIComponent(
+    `Hello Divine Ray by Bhagyashree! I would like a Live WhatsApp Video Preview for:\n• ${p.name} (${p.id})\n• Price: ₹${Number(p.price).toLocaleString("en-IN")}\n• Link: ${liveUrl}`
+  );
+
+  // Build Swipe Slides HTML
+  const slidesHTML = hasSlides
+    ? mediaList.map((src, i) => `<div class="pdp-slide">${renderMediaTag(src, `${p.name} view ${i + 1}`, true)}</div>`).join("")
+    : `<div class="pdp-slide">${generateWovenSVG(p)}</div>`;
+
+  // Build Thumbnail Strip HTML (only when >1 slide)
+  const thumbsHTML = totalSlides > 1
+    ? `<div class="pdp-thumbs" id="pdpThumbs">
+        ${mediaList.map((src, i) => `
+          <button type="button" class="pdp-thumb ${i === 0 ? "active" : ""}" onclick="scrollToPdpSlide(${i})" aria-label="View angle ${i + 1}">
+            ${isVideoMedia(src) ? `<video src="${escapeHTML(src)}" muted playsinline></video><span class="pdp-thumb-play">▶</span>` : `<img src="${escapeHTML(src)}" alt="Thumbnail ${i + 1}" />`}
+          </button>`).join("")}
+      </div>`
+    : "";
+
+  const dotsHTML = totalSlides > 1
+    ? `<div class="pdp-dots" id="pdpDots">
+        ${mediaList.map((_, i) => `<button type="button" class="pdp-dot ${i === 0 ? "active" : ""}" onclick="scrollToPdpSlide(${i})" aria-label="Slide ${i + 1}"></button>`).join("")}
+      </div>`
+    : "";
+
+  const arrowsHTML = totalSlides > 1
+    ? `<button type="button" class="pdp-arrow prev" onclick="stepPdpSlide(-1)" aria-label="Previous image">‹</button>
+       <button type="button" class="pdp-arrow next" onclick="stepPdpSlide(1)" aria-label="Next image">›</button>`
+    : "";
+
+  // Rating badge preview (updated live when reviews fetch finishes)
+  const revCount = state.currentPdpReviews.length || p.reviewCount || 0;
+  const avgVal = state.currentPdpReviews.length
+    ? (state.currentPdpReviews.reduce((s, r) => s + Number(r.rating), 0) / state.currentPdpReviews.length).toFixed(1)
+    : (p.avgRating ? Number(p.avgRating).toFixed(1) : "New");
+
+  container.innerHTML = `
+    <div class="pdp-layout">
+      <!-- LEFT: MYNTRA-STYLE SWIPEABLE GALLERY -->
+      <div class="pdp-gallery-col">
+        <div class="pdp-gallery-frame">
+          <div class="pdp-swipe-track" id="pdpSwipeTrack">
+            ${slidesHTML}
+          </div>
+          <span class="product-cat-tag">${escapeHTML(p.category)}</span>
+          <button class="wish-btn ${wished ? "active" : ""}" onclick="toggleWishlist('${p.id}')" title="Save to Wishlist" aria-label="Save ${escapeHTML(p.name)}">${wished ? "♥" : "♡"}</button>
+          ${arrowsHTML}
+          ${totalSlides > 1 ? `<span class="pdp-counter" id="pdpCounter">1 / ${totalSlides}</span>` : ""}
+        </div>
+        ${dotsHTML}
+        ${thumbsHTML}
+      </div>
+
+      <!-- RIGHT: PRODUCT DETAILS & BUYING OPTIONS -->
+      <div>
+        <div class="pdp-header-meta">
+          <span class="eyebrow" style="margin-bottom:0;">${escapeHTML(p.category)}</span>
+          <span class="pdp-code">Code: ${escapeHTML(p.id)}</span>
+        </div>
+        <h1 class="pdp-title">${escapeHTML(p.name)}</h1>
+
+        <div class="pdp-rating-row">
+          <button type="button" class="pdp-rating-chip" id="pdpTopRatingChip" onclick="document.getElementById('pdpReviewsSection').scrollIntoView({behavior:'smooth'})">
+            <span>★ ${avgVal}</span>
+            <span style="opacity:0.75; font-weight:500;">(${revCount} ${revCount === 1 ? "Review" : "Reviews"})</span>
+          </button>
+          <span class="stock-pill ${isOut ? "out" : ""}">${escapeHTML(p.stock)}</span>
+        </div>
+
+        <div class="pdp-price-box">
+          <div class="pdp-price-main">₹${Number(p.price).toLocaleString("en-IN")}</div>
+          <div class="pdp-price-sub">✦ Transparent INR Pricing • Hand-Inspected Quality • Free Akola Store Pickup</div>
+        </div>
+
+        <p style="color:var(--text-soft); font-size:0.96rem; margin-bottom:1.35rem;">${escapeHTML(p.desc)}</p>
+
+        <div class="pdp-actions-desktop">
+          <button class="btn btn-gold" ${isOut ? "disabled style='opacity:0.45;cursor:not-allowed;'" : ""} onclick="addToCart('${p.id}')">
+            🛍 ${isOut ? "Currently Sold Out" : "Add to Shopping Bag"}
+          </button>
+          <a class="btn btn-primary" href="https://wa.me/${API_CONFIG.WHATSAPP_NUMBER}?text=${waText}" target="_blank" rel="noopener">
+            📹 Live Video Check
+          </a>
+        </div>
+        <div class="pdp-actions-secondary">
+          <button class="btn btn-outline btn-sm" onclick="toggleWishlist('${p.id}')">${wished ? "♥ Saved in Wishlist" : "♡ Save to Wishlist"}</button>
+          <button class="btn btn-ghost btn-sm" onclick="shareCurrentProduct('${p.id}')">🔗 Share Product</button>
+          <a class="btn btn-ghost btn-sm" href="services.html">📅 Book Boutique Visit</a>
+        </div>
+
+        <div class="pdp-spec-grid">
+          <div class="pdp-spec-tile">
+            <div class="pdp-spec-lbl">Featured Shade & Motif</div>
+            <div class="pdp-spec-val">${escapeHTML(p.color || "Signature Boutique Shade")}</div>
+          </div>
+          <div class="pdp-spec-tile">
+            <div class="pdp-spec-lbl">Dimensions & Blouse</div>
+            <div class="pdp-spec-val">${escapeHTML(p.spec || "5.5m Saree + Unstitched Blouse Piece")}</div>
+          </div>
+        </div>
+
+        <div class="pdp-accordions">
+          <details class="pdp-accordion" open>
+            <summary>Atelier Fabric Care Instructions</summary>
+            <div class="pdp-accordion-body">${getFabricCareHint(p)}</div>
+          </details>
+          <details class="pdp-accordion">
+            <summary>Delivery & Free Akola Store Pickup</summary>
+            <div class="pdp-accordion-body">
+              Ready for complimentary pickup at <strong>Jawahar Nagar Square, Akola</strong> within 24 hours, or dispatched Pan-India within 1–3 business days (4–10 business days delivery). <a href="shipping.html" style="color:var(--gold-light); text-decoration:underline;">View Shipping Policy →</a>
+            </div>
+          </details>
+          <details class="pdp-accordion">
+            <summary>Strict No Return, No Exchange Policy</summary>
+            <div class="pdp-accordion-body">
+              Due to the handcrafted silk and zari nature of our garments, Divine Ray by Bhagyashree maintains a strict <strong>No Return and No Exchange Policy</strong> (except verified unboxing-video damage/wrong item claims within 24 hours). Request a complimentary live WhatsApp Video Preview before confirming. <a href="refund.html" style="color:var(--gold-light); text-decoration:underline;">Read Full Policy →</a>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Sticky Mobile Buying Bar
+  const stickyBar = document.getElementById("pdpStickyBar");
+  if (stickyBar) {
+    stickyBar.innerHTML = `
+      <button class="icon-btn" style="height:44px; min-width:44px;" onclick="toggleWishlist('${p.id}')" aria-label="Wishlist">${wished ? "♥" : "♡"}</button>
+      <a class="btn btn-outline btn-sm" style="height:44px; padding:0 0.85rem; white-space:nowrap;" href="https://wa.me/${API_CONFIG.WHATSAPP_NUMBER}?text=${waText}" target="_blank" rel="noopener">📹 Live</a>
+      <button class="btn btn-gold" style="flex:1; height:44px; padding:0 1rem;" ${isOut ? "disabled style='flex:1;height:44px;opacity:0.45;'" : ""} onclick="addToCart('${p.id}')">
+        ${isOut ? "Sold Out" : `Add to Bag • ₹${Number(p.price).toLocaleString("en-IN")}`}
+      </button>
+    `;
+  }
+
+  // Similar Creations Grid
+  const simGrid = document.getElementById("pdpSimilarGrid");
+  if (simGrid) {
+    let similar = state.products.filter(x => x.id !== p.id && x.category === p.category);
+    if (similar.length < 4) {
+      const others = state.products.filter(x => x.id !== p.id && x.category !== p.category);
+      similar = [...similar, ...others];
+    }
+    simGrid.innerHTML = similar.slice(0, 4).map(productCardHTML).join("");
+  }
+
+  // Auto-fill reviewer name if signed in
+  const revNameInp = document.getElementById("revNameInput");
+  if (revNameInp && !revNameInp.value && state.activeUser?.name) {
+    revNameInp.value = state.activeUser.name;
+  }
+
+  document.getElementById("pdpReviewsSection").style.display = "block";
+  bindPdpSwipeObserver();
+  loadProductReviews(p.id);
+}
+
+/* =====================================================================
+   PUBLIC PRODUCT REVIEWS ENGINE
+===================================================================== */
+function setReviewRating(val) {
+  const inp = document.getElementById("revRatingInput");
+  if (inp) inp.value = val;
+  document.querySelectorAll("#reviewStarPicker .star-btn").forEach((btn, idx) => {
+    btn.classList.toggle("active", idx < val);
+  });
+}
+
+async function loadProductReviews(productId) {
+  // Show local cached reviews immediately first
+  state.currentPdpReviews = state.reviews.filter(r => r.productId === productId);
+  renderReviewsUI();
+
+  // Then fetch live cloud reviews
+  const res = await apiRequest(`/products/${encodeURIComponent(productId)}/reviews`, "GET");
+  if (res && Array.isArray(res.reviews)) {
+    state.currentPdpReviews = res.reviews;
+    const otherLocal = state.reviews.filter(r => r.productId !== productId);
+    state.reviews = [...res.reviews, ...otherLocal];
+    saveLS(STORAGE_KEYS.REVIEWS, state.reviews);
+    renderReviewsUI();
+  }
+}
+
+function renderReviewsUI() {
+  const reviews = state.currentPdpReviews || [];
+  const count = reviews.length;
+  const avg = count ? (reviews.reduce((s, r) => s + Number(r.rating), 0) / count) : 0;
+  const avgStr = count ? avg.toFixed(1) : "0.0";
+
+  // Update top rating chip on PDP
+  const topChip = document.getElementById("pdpTopRatingChip");
+  if (topChip) {
+    topChip.innerHTML = count
+      ? `<span>★ ${avgStr}</span><span style="opacity:0.78; font-weight:500;">(${count} ${count === 1 ? "Review" : "Reviews"})</span>`
+      : `<span>★ New Arrival</span><span style="opacity:0.78; font-weight:500;">(Be the first to review)</span>`;
+  }
+
+  // Summary + Star Breakdown Bars
+  const sumEl = document.getElementById("pdpRatingSummary");
+  if (sumEl) {
+    const barsHTML = [5, 4, 3, 2, 1].map(star => {
+      const c = reviews.filter(r => Number(r.rating) === star).length;
+      const pct = count ? Math.round((c / count) * 100) : 0;
+      return `
+        <div class="rating-bar-row">
+          <span>${star} ★</span>
+          <div class="rating-bar-track"><div class="rating-bar-fill" style="width:${pct}%;"></div></div>
+          <span style="text-align:right;">${c}</span>
+        </div>`;
+    }).join("");
+
+    sumEl.innerHTML = `
+      <div class="rating-big-row">
+        <div class="rating-big-num">${count ? avgStr : "—"}</div>
+        <div>
+          <div class="review-stars" style="font-size:1.15rem;">${"★".repeat(Math.round(avg))}${"☆".repeat(5 - Math.round(avg))}</div>
+          <div style="font-size:0.82rem; color:var(--text-soft); margin-top:0.2rem;">
+            Based on <strong>${count}</strong> public ${count === 1 ? "review" : "reviews"}
+          </div>
+        </div>
+      </div>
+      <div style="display:grid; gap:0.42rem;">${barsHTML}</div>
+    `;
+  }
+
+  // Reviews Feed
+  const listEl = document.getElementById("pdpReviewsList");
+  if (listEl) {
+    if (!count) {
+      listEl.innerHTML = `
+        <div class="lux-card" style="text-align:center; padding:2.5rem 1.4rem;">
+          <div style="font-size:2rem; color:var(--gold-light); margin-bottom:0.4rem;">✦</div>
+          <h3 style="font-family:var(--font-serif); font-size:1.55rem; color:#fff;">No Reviews Yet</h3>
+          <p style="color:var(--text-soft); font-size:0.88rem; margin-top:0.35rem;">Be the first to share your experience with this creation using the review form.</p>
+        </div>
+      `;
+    } else {
+      listEl.innerHTML = reviews.map(r => {
+        const initials = (r.customerName || "C").trim().split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+        const stars = "★".repeat(Math.max(1, Math.min(5, Number(r.rating)))) + "☆".repeat(5 - Math.max(1, Math.min(5, Number(r.rating))));
+        return `
+          <article class="review-card">
+            <div class="review-head">
+              <div class="review-author-wrap">
+                <div class="review-avatar">${escapeHTML(initials)}</div>
+                <div>
+                  <strong style="color:#fff; font-size:0.94rem;">${escapeHTML(r.customerName)}</strong>
+                  <div style="font-size:0.72rem; color:var(--muted);">${escapeHTML(r.date || "")} • Public Client Review</div>
+                </div>
+              </div>
+              <div class="review-stars" aria-label="${r.rating} out of 5 stars">${stars}</div>
+            </div>
+            <p style="color:var(--text-soft); font-size:0.9rem; line-height:1.6;">${escapeHTML(r.comment)}</p>
+          </article>`;
+      }).join("");
+    }
+  }
+}
+
+async function submitProductReview(e) {
+  e.preventDefault();
+  if (!state.currentPdpId) return;
+  const customerName = document.getElementById("revNameInput").value.trim();
+  const comment = document.getElementById("revCommentInput").value.trim();
+  const rating = Number(document.getElementById("revRatingInput").value || 5);
+  if (customerName.length < 2 || comment.length < 4) {
+    showToast("Please enter your name and a brief review.");
+    return;
+  }
+
+  const localReview = {
+    id: "REV-" + Math.floor(10000 + Math.random() * 89999),
+    productId: state.currentPdpId,
+    customerName,
+    rating,
+    comment,
+    date: new Date().toLocaleDateString("en-IN")
+  };
+
+  const res = await apiRequest(`/products/${encodeURIComponent(state.currentPdpId)}/reviews`, "POST", localReview);
+  if (res?._error) {
+    showToast(res._error);
+    return;
+  }
+  const savedReview = res?.review || localReview;
+  state.currentPdpReviews.unshift(savedReview);
+  state.reviews.unshift(savedReview);
+  saveLS(STORAGE_KEYS.REVIEWS, state.reviews);
+
+  document.getElementById("revCommentInput").value = "";
+  setReviewRating(5);
+  renderReviewsUI();
+  showToast("Thank you! Your public review is now live ★");
 }
 
 /* =====================================================================
@@ -683,7 +1122,11 @@ async function generateWhatsappCataloguePDF() {
   doc.setFontSize(8.5);
   doc.text("Strict Boutique Policy: No Return, No Exchange", W / 2, 250, { align: "center" });
 
-  const imgCache = await Promise.all(available.map(p => loadImageDataURL((p.img || "").trim())));
+  // Use first photo (skipping video) for PDF thumbnail
+  const imgCache = await Promise.all(available.map(p => {
+    const firstPhoto = getProductMediaList(p).find(m => !isVideoMedia(m)) || "";
+    return loadImageDataURL(firstPhoto);
+  }));
   const perPage = 4;
   const totalPages = Math.ceil(available.length / perPage);
 
@@ -783,7 +1226,7 @@ async function generateWhatsappCataloguePDF() {
 }
 
 /* =====================================================================
-   CSV EXPORT UTILITIES (ENTERPRISE ADMIN ANALYTICS)
+   CSV EXPORT UTILITIES
 ===================================================================== */
 function downloadCSV(filename, headers, rows) {
   const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
@@ -820,27 +1263,43 @@ function exportCustomersCSV() {
 }
 
 /* =====================================================================
-   PRODUCT CARDS, HOME & SHOP PAGE LOGIC
+   PRODUCT CARDS (LINK TO product.html?id=...), HOME & SHOP LOGIC
 ===================================================================== */
 function productCardHTML(p) {
   const wished = state.wishlist.includes(p.id);
   const isOut = p.stock === "Out of Stock";
+  const mediaList = getProductMediaList(p);
+  const hasVideo = mediaList.some(isVideoMedia);
+  const mediaBadge = mediaList.length > 1
+    ? `<span class="product-media-count">${hasVideo ? "▶ " : "📷 "}${mediaList.length} Views</span>`
+    : (hasVideo ? `<span class="product-media-count">▶ Video</span>` : "");
+  const ratingBadge = (p.reviewCount > 0 && p.avgRating > 0)
+    ? `<span class="card-rating-pill">★ ${Number(p.avgRating).toFixed(1)} (${p.reviewCount})</span>`
+    : "";
+  const url = productUrl(p.id);
+
   return `
     <article class="product-card">
       <div class="product-media">
-        ${renderProductMedia(p)}
+        <a class="product-media-link" href="${url}" aria-label="View ${escapeHTML(p.name)}">
+          ${renderProductMedia(p)}
+        </a>
         <span class="product-cat-tag">${escapeHTML(p.category)}</span>
         <button class="wish-btn ${wished ? "active" : ""}" onclick="toggleWishlist('${p.id}')" title="Save to Wishlist" aria-label="Save ${escapeHTML(p.name)}">${wished ? "♥" : "♡"}</button>
+        ${mediaBadge}
+        ${ratingBadge}
       </div>
       <div class="product-body">
-        <h3 class="product-title">${escapeHTML(p.name)}</h3>
+        <a class="product-title-link" href="${url}">
+          <h3 class="product-title">${escapeHTML(p.name)}</h3>
+        </a>
         <p class="product-desc">${escapeHTML(p.desc)}</p>
         <div class="product-meta">
           <span class="price">₹${Number(p.price).toLocaleString("en-IN")}</span>
           <span class="stock-pill ${isOut ? "out" : ""}">${escapeHTML(p.stock)}</span>
         </div>
         <div class="product-btns">
-          <button class="btn btn-outline btn-sm" onclick="openQuickView('${p.id}')">Quick View</button>
+          <a class="btn btn-outline btn-sm" href="${url}">View Details</a>
           <button class="btn btn-primary btn-sm" ${isOut ? "disabled style='opacity:0.45;cursor:not-allowed;'" : ""} onclick="addToCart('${p.id}')">${isOut ? "Sold Out" : "Add to Bag"}</button>
         </div>
       </div>
@@ -857,7 +1316,7 @@ function renderHome() {
   const heroSlot = document.getElementById("heroArtSlot");
   if (heroSlot) {
     const heroProd = state.products.find(p => p.name.toLowerCase().includes("paithani")) || state.products[0];
-    if (heroProd) heroSlot.innerHTML = renderProductMedia(heroProd);
+    if (heroProd) heroSlot.innerHTML = `<a href="${productUrl(heroProd.id)}" style="display:block;width:100%;height:100%;">${renderProductMedia(heroProd)}</a>`;
   }
 }
 
@@ -904,34 +1363,7 @@ function renderShop() {
 }
 
 function openQuickView(id) {
-  const p = state.products.find(x => x.id === id);
-  if (!p) return;
-  const isOut = p.stock === "Out of Stock";
-  const waText = encodeURIComponent(`Hello Divine Ray by Bhagyashree, I would like to see a live preview / enquire about ${p.name} (₹${p.price}).`);
-  document.getElementById("quickViewBody").innerHTML = `
-    <div class="grid-2" style="gap:1.5rem; align-items:center;">
-      <div style="border-radius:16px; overflow:hidden; border:1px solid rgba(243,220,159,0.3); max-height:340px;">${renderProductMedia(p)}</div>
-      <div>
-        <span class="eyebrow">${escapeHTML(p.category)}</span>
-        <h2 style="font-family:var(--font-serif); font-size:2rem; color:#fff; line-height:1.15;">${escapeHTML(p.name)}</h2>
-        <div class="price" style="font-size:1.9rem; margin:0.5rem 0;">₹${Number(p.price).toLocaleString("en-IN")}</div>
-        <p style="font-size:0.9rem; color:var(--text-soft); margin-bottom:0.9rem;">${escapeHTML(p.desc)}</p>
-        <div style="font-size:0.84rem; margin-bottom:1rem; display:grid; gap:0.35rem; color:var(--text-soft);">
-          <div><strong style="color:var(--gold-light);">Featured Shade:</strong> ${escapeHTML(p.color || "Signature Boutique Shade")}</div>
-          <div><strong style="color:var(--gold-light);">Details:</strong> ${escapeHTML(p.spec || "5.5m Drape + Unstitched Blouse Piece")}</div>
-          <div><strong style="color:var(--gold-light);">Availability:</strong> ${escapeHTML(p.stock)}</div>
-        </div>
-        <div class="policy-alert" style="padding:0.75rem 0.95rem; font-size:0.8rem; margin-bottom:1.1rem;">
-          <strong>Policy Notice:</strong> Strict <strong>No Return, No Exchange Policy</strong>. <a href="refund.html" style="text-decoration:underline; color:var(--gold-light);">Read full policy</a>.
-        </div>
-        <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
-          <button class="btn btn-primary btn-sm" ${isOut ? "disabled style='opacity:0.45;'" : ""} onclick="addToCart('${p.id}'); closeAllOverlays();">${isOut ? "Sold Out" : "Add to Bag"}</button>
-          <a class="btn btn-outline btn-sm" href="https://wa.me/${API_CONFIG.WHATSAPP_NUMBER}?text=${waText}" target="_blank" rel="noopener">WhatsApp Preview</a>
-        </div>
-      </div>
-    </div>
-  `;
-  openModal("quickViewModal");
+  location.href = productUrl(id);
 }
 
 /* =====================================================================
@@ -945,6 +1377,7 @@ function toggleWishlist(id) {
   if (state.currentPage === "home") renderHome();
   if (state.currentPage === "shop") renderShop();
   if (state.currentPage === "account") renderAccountView();
+  if (state.currentPage === "product") renderProductPage();
 }
 
 function addToCart(id) {
@@ -1002,9 +1435,9 @@ function renderCart() {
       const prod = state.products.find(p => p.id === item.id) || DEFAULT_PRODUCTS[0];
       return `
         <div class="cart-item">
-          <div class="cart-thumb">${renderProductMedia(prod)}</div>
+          <a class="cart-thumb" href="${productUrl(item.id)}">${renderProductMedia(prod)}</a>
           <div style="flex:1;">
-            <div style="font-family:var(--font-serif); font-size:1.18rem; font-weight:600; color:#fff;">${escapeHTML(item.name)}</div>
+            <a href="${productUrl(item.id)}" style="font-family:var(--font-serif); font-size:1.18rem; font-weight:600; color:#fff;">${escapeHTML(item.name)}</a>
             <div style="font-size:0.84rem; color:var(--gold-light); font-weight:600;">₹${Number(item.price).toLocaleString("en-IN")}</div>
             <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.45rem;">
               <div class="qty-box">
@@ -1306,7 +1739,7 @@ function logoutAdmin() {
 function switchAdminSection(tab, btn) {
   document.querySelectorAll(".admin-nav-btn").forEach(b => b.classList.remove("active"));
   if (btn) btn.classList.add("active");
-  ["orders", "catalog", "bookings", "customers"].forEach(t => {
+  ["orders", "catalog", "reviews", "bookings", "customers"].forEach(t => {
     const el = document.getElementById(`admTab-${t}`);
     if (el) el.style.display = t === tab ? "block" : "none";
   });
@@ -1331,18 +1764,20 @@ function renderAdminView(fetchCloud = false) {
     <div class="kpi-card"><div class="kpi-val">${state.orders.length}</div><div class="kpi-lbl">Total Orders (${pendingOrders} Pending)</div></div>
     <div class="kpi-card"><div class="kpi-val">₹${revenue.toLocaleString("en-IN")}</div><div class="kpi-lbl">Gross Revenue</div></div>
     <div class="kpi-card"><div class="kpi-val">${state.products.length}</div><div class="kpi-lbl">Active Catalogue</div></div>
-    <div class="kpi-card"><div class="kpi-val">${state.bookings.length}</div><div class="kpi-lbl">Styling Requests</div></div>
+    <div class="kpi-card"><div class="kpi-val">${state.reviews.length}</div><div class="kpi-lbl">Public Reviews</div></div>
     <div class="kpi-card"><div class="kpi-val">${state.customers.length}</div><div class="kpi-lbl">Registered Clients</div></div>
   `;
 
   const setCount = (id, val) => { const e = document.getElementById(id); if (e) e.textContent = val; };
   setCount("navCntOrders", state.orders.length);
   setCount("navCntCatalog", state.products.length);
+  setCount("navCntReviews", state.reviews.length);
   setCount("navCntBookings", state.bookings.length);
   setCount("navCntCustomers", state.customers.length);
 
   renderAdminOrders();
   renderAdminCatalog();
+  renderAdminReviews();
   renderAdminBookings();
   renderAdminCustomers();
 }
@@ -1401,7 +1836,9 @@ function renderAdminCatalog() {
     <table>
       <thead><tr><th>Product & Media</th><th>Category</th><th>Quick Price Edit (₹)</th><th>Status</th><th>Actions</th></tr></thead>
       <tbody>
-        ${state.products.map(p => `
+        ${state.products.map(p => {
+          const mediaCnt = getProductMediaList(p).length;
+          return `
           <tr>
             <td>
               <div style="display:flex; align-items:center; gap:0.85rem;">
@@ -1409,7 +1846,7 @@ function renderAdminCatalog() {
                 <div>
                   <strong style="color:#fff;">${escapeHTML(p.name)}</strong>
                   ${p.featured ? `<span style="margin-left:0.4rem; font-size:0.65rem; color:var(--gold-light); border:1px solid var(--gold-dim); padding:1px 6px; border-radius:999px;">★ Featured</span>` : ""}
-                  <br><small style="color:var(--muted);">${escapeHTML(p.color || "")}</small>
+                  <br><small style="color:var(--muted);">${escapeHTML(p.color || "")} ${mediaCnt ? `• ${mediaCnt} ${mediaCnt === 1 ? "slide" : "slides"}` : ""}</small>
                 </div>
               </div>
             </td>
@@ -1422,12 +1859,14 @@ function renderAdminCatalog() {
             </td>
             <td><span class="stock-pill ${p.stock === "Out of Stock" ? "out" : ""}">${escapeHTML(p.stock)}</span></td>
             <td>
-              <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
-                <button class="btn btn-gold btn-sm" onclick="openProductEditor('${p.id}')">Edit / Media</button>
+              <div style="display:flex; gap:0.42rem; flex-wrap:wrap;">
+                <button class="btn btn-gold btn-sm" onclick="openProductEditor('${p.id}')">Edit / Gallery</button>
+                <a class="btn btn-outline btn-sm" href="${productUrl(p.id)}" target="_blank" rel="noopener">View ↗</a>
                 <button class="btn btn-danger btn-sm" onclick="deleteAdminProduct('${p.id}')">Delete</button>
               </div>
             </td>
-          </tr>`).join("")}
+          </tr>`;
+        }).join("")}
       </tbody>
     </table>
   `;
@@ -1446,9 +1885,12 @@ async function quickUpdatePrice(id) {
   showToast(`Updated ${p.name} to ₹${val.toLocaleString("en-IN")}`);
 }
 
+/* Admin Multi-Media Product Editor */
 function openProductEditor(id) {
   document.getElementById("adminProductForm")?.reset();
   document.getElementById("prodUploadedDataUrl").value = "";
+  state.editorGallery = [];
+
   if (id) {
     const p = state.products.find(x => x.id === id);
     if (!p) return;
@@ -1462,6 +1904,8 @@ function openProductEditor(id) {
     document.getElementById("prodStock").value = p.stock || "In Stock";
     document.getElementById("prodDesc").value = p.desc || "";
     document.getElementById("prodFeatured").checked = Boolean(p.featured);
+    state.editorGallery = Array.isArray(p.gallery) ? [...p.gallery] : [];
+
     if (p.img && p.img.startsWith("data:")) {
       document.getElementById("prodUploadedDataUrl").value = p.img;
       document.getElementById("prodImgUrl").value = "";
@@ -1475,7 +1919,119 @@ function openProductEditor(id) {
     document.getElementById("prodSpec").value = "5.5m Saree + Unstitched Blouse Piece";
     updateEditorPreview("", "New Creation");
   }
+  renderEditorGallery();
   openModal("productEditorModal");
+}
+
+function renderEditorGallery() {
+  const box = document.getElementById("editorGalleryList");
+  if (!box) return;
+  if (!state.editorGallery.length) {
+    box.innerHTML = `<div style="grid-column:1/-1; font-size:0.78rem; color:var(--muted); padding:0.4rem 0;">No extra gallery slides yet. Add multiple photos or drape videos so customers can swipe on the product page.</div>`;
+    return;
+  }
+  box.innerHTML = state.editorGallery.map((src, idx) => `
+    <div class="gallery-chip-item">
+      <div class="gallery-chip-media">
+        ${isVideoMedia(src) ? `<video src="${escapeHTML(src)}" muted loop playsinline></video>` : `<img src="${escapeHTML(src)}" alt="Slide ${idx + 1}" />`}
+      </div>
+      <div class="gallery-chip-actions">
+        <button type="button" class="gallery-mini-btn cover" onclick="setGalleryItemAsCover(${idx})" title="Make Main Cover">Cover</button>
+        <button type="button" class="gallery-mini-btn del" onclick="removeGalleryItem(${idx})" title="Remove">✕</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function addGalleryUrl() {
+  const inp = document.getElementById("prodGalleryUrlInput");
+  const val = (inp?.value || "").trim();
+  if (!val) return;
+  if (!state.editorGallery.includes(val)) {
+    state.editorGallery.push(val);
+    renderEditorGallery();
+    showToast("Added slide to swipe gallery!");
+  }
+  inp.value = "";
+}
+
+function removeGalleryItem(idx) {
+  state.editorGallery.splice(idx, 1);
+  renderEditorGallery();
+}
+
+function setGalleryItemAsCover(idx) {
+  const chosen = state.editorGallery[idx];
+  if (!chosen) return;
+  const oldCover = document.getElementById("prodUploadedDataUrl").value || document.getElementById("prodImgUrl").value.trim();
+  state.editorGallery.splice(idx, 1);
+  if (oldCover && !state.editorGallery.includes(oldCover)) state.editorGallery.unshift(oldCover);
+  if (chosen.startsWith("data:")) {
+    document.getElementById("prodUploadedDataUrl").value = chosen;
+    document.getElementById("prodImgUrl").value = "";
+  } else {
+    document.getElementById("prodUploadedDataUrl").value = "";
+    document.getElementById("prodImgUrl").value = chosen;
+  }
+  updateEditorPreview(chosen);
+  renderEditorGallery();
+  showToast("Updated main cover image!");
+}
+
+function compressImageToDataURL(file, maxDim = 760, quality = 0.78) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+          else { w = Math.round((w * maxDim) / h); h = maxDim; }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = () => resolve(null);
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadSingleFileToCloudOrLocal(file) {
+  if (isCloudConfigured() && state.adminToken) {
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await apiRequest("/upload", "POST", fd, true);
+    if (res && res.url) return { url: res.url, isCloud: true };
+  }
+  if (file.type.startsWith("video/")) {
+    return { error: "Video uploads require active Cloud Sync (or paste a GitHub .mp4 filename)." };
+  }
+  const dataUrl = await compressImageToDataURL(file);
+  return dataUrl ? { url: dataUrl, isCloud: false } : { error: "Could not read image." };
+}
+
+async function handleGalleryFilesUpload(event) {
+  const files = Array.from(event.target.files || []);
+  if (!files.length) return;
+  showToast(`Uploading ${files.length} gallery ${files.length === 1 ? "file" : "files"}...`);
+  let added = 0;
+  for (const file of files) {
+    const res = await uploadSingleFileToCloudOrLocal(file);
+    if (res.url) {
+      state.editorGallery.push(res.url);
+      added++;
+      renderEditorGallery();
+    } else if (res.error) {
+      showToast(res.error);
+    }
+  }
+  event.target.value = "";
+  if (added) showToast(`Added ${added} ${added === 1 ? "slide" : "slides"} to swipe gallery! Tap Save to publish.`);
 }
 
 function updateEditorPreview(src, name = "Divine Ray", palette = null) {
@@ -1505,53 +2061,25 @@ function clearProductImage() {
   document.getElementById("prodImgUrl").value = "";
   document.getElementById("prodFileInput").value = "";
   updateEditorPreview("", document.getElementById("prodName").value.trim() || "Divine Ray");
-  showToast("Reverted to bespoke woven art preview");
+  showToast("Reverted cover to bespoke woven art preview");
 }
 
 async function handleProductMediaUpload(event) {
   const file = event.target.files?.[0];
   if (!file) return;
-
-  if (isCloudConfigured() && state.adminToken) {
-    showToast("Uploading media to PythonAnywhere cloud...");
-    const fd = new FormData();
-    fd.append("file", file);
-    const res = await apiRequest("/upload", "POST", fd, true);
-    if (res && res.url) {
-      document.getElementById("prodUploadedDataUrl").value = "";
-      document.getElementById("prodImgUrl").value = res.url;
-      updateEditorPreview(res.url);
-      showToast("Uploaded to cloud! Ready to save ☁️");
-      return;
-    }
+  showToast("Uploading cover media...");
+  const res = await uploadSingleFileToCloudOrLocal(file);
+  if (res.error) { showToast(res.error); return; }
+  if (res.isCloud) {
+    document.getElementById("prodUploadedDataUrl").value = "";
+    document.getElementById("prodImgUrl").value = res.url;
+    showToast("Cover uploaded to cloud! Ready to save ☁️");
+  } else {
+    document.getElementById("prodUploadedDataUrl").value = res.url;
+    document.getElementById("prodImgUrl").value = "";
+    showToast("Cover photo optimized locally!");
   }
-
-  if (file.type.startsWith("video/")) {
-    showToast("Sign in with Cloud Sync active (or paste a GitHub .mp4 filename) for video uploads.");
-    return;
-  }
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    const img = new Image();
-    img.onload = () => {
-      const maxDim = 760;
-      let w = img.width, h = img.height;
-      if (w > maxDim || h > maxDim) {
-        if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
-        else { w = Math.round((w * maxDim) / h); h = maxDim; }
-      }
-      const canvas = document.createElement("canvas");
-      canvas.width = w; canvas.height = h;
-      canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-      const compressed = canvas.toDataURL("image/jpeg", 0.78);
-      document.getElementById("prodUploadedDataUrl").value = compressed;
-      document.getElementById("prodImgUrl").value = "";
-      updateEditorPreview(compressed);
-      showToast("Photo optimized locally!");
-    };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
+  updateEditorPreview(res.url);
 }
 
 async function saveAdminProduct(e) {
@@ -1562,6 +2090,8 @@ async function saveAdminProduct(e) {
   }
   const editId = document.getElementById("prodEditId").value;
   const finalImg = document.getElementById("prodUploadedDataUrl").value || document.getElementById("prodImgUrl").value.trim() || "";
+  const cleanGallery = state.editorGallery.filter(u => u && u !== finalImg);
+
   const payload = {
     id: editId || "DR-PRD-" + Math.floor(100 + Math.random() * 900),
     name: document.getElementById("prodName").value.trim(),
@@ -1573,6 +2103,7 @@ async function saveAdminProduct(e) {
     desc: document.getElementById("prodDesc").value.trim(),
     featured: document.getElementById("prodFeatured").checked,
     img: finalImg,
+    gallery: cleanGallery,
     palette: ["#6A1D30", "#D4AF5A", "#1C0C12"]
   };
 
@@ -1600,10 +2131,45 @@ async function deleteAdminProduct(id) {
 
 async function resetCatalogToDefault() {
   if (!confirm("Restore all 12 default Divine Ray signature products?")) return;
-  state.products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+  state.products = normalizeProducts(JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)));
   saveLS(STORAGE_KEYS.PRODUCTS, state.products);
   await apiRequest("/products/reset", "POST", {}, true);
   showToast("Restored default 12 signature products");
+  renderAdminView(false);
+}
+
+/* Admin Public Reviews Moderation */
+function renderAdminReviews() {
+  const box = document.getElementById("adminReviewsTable");
+  if (!box) return;
+  box.innerHTML = state.reviews.length
+    ? `<table>
+        <thead><tr><th>Product</th><th>Client</th><th>Rating</th><th>Review Comment</th><th>Date</th><th>Action</th></tr></thead>
+        <tbody>
+          ${state.reviews.map(r => {
+            const prod = state.products.find(p => p.id === r.productId);
+            const pName = prod ? prod.name : r.productId;
+            return `
+              <tr>
+                <td><a href="${productUrl(r.productId)}" target="_blank" style="color:var(--gold-light); font-weight:600; text-decoration:underline;">${escapeHTML(pName)}</a></td>
+                <td><strong style="color:#fff;">${escapeHTML(r.customerName)}</strong></td>
+                <td><span style="color:#FFD75E; font-weight:700;">${"★".repeat(Number(r.rating))} (${r.rating})</span></td>
+                <td style="max-width:300px;">${escapeHTML(r.comment)}</td>
+                <td><small style="color:var(--muted);">${escapeHTML(r.date || "-")}</small></td>
+                <td><button class="btn btn-danger btn-sm" onclick="deleteAdminReview('${r.id}')">Remove</button></td>
+              </tr>`;
+          }).join("")}
+        </tbody>
+      </table>`
+    : `<div style="padding:1.6rem; text-align:center; color:var(--muted);">No public product reviews posted yet.</div>`;
+}
+
+async function deleteAdminReview(rid) {
+  if (!confirm("Remove this public review permanently?")) return;
+  state.reviews = state.reviews.filter(r => r.id !== rid);
+  saveLS(STORAGE_KEYS.REVIEWS, state.reviews);
+  await apiRequest(`/reviews/${rid}`, "DELETE", null, true);
+  showToast("Review removed");
   renderAdminView(false);
 }
 
@@ -1731,6 +2297,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const params = new URLSearchParams(location.search);
     if (params.get("cat")) state.activeCategory = params.get("cat");
     renderShop();
+  }
+  if (state.currentPage === "product") {
+    renderProductPage();
   }
   if (state.currentPage === "account") {
     renderAccountView();
