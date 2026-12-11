@@ -411,7 +411,7 @@ function injectGlobalShell() {
         <span>📸</span> <span>Instagram</span>
       </a>
       <a class="wa-float" href="https://wa.me/917977990075?text=Hello%20Divine%20Ray%20by%20Bhagyashree%2C%20I%20would%20like%20to%20enquire%20about%20your%20collection." target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
-        <span>💬</span> <span>WhatsApp 7977990075</span>
+        <span>💬</span> <span>WhatsApp</span>
       </a>
     `;
 
