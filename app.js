@@ -55,6 +55,25 @@ function normalizeProducts(list) {
   }));
 }
 
+/* Per-Account Scoped Cart & Wishlist Keys (Never Shared Across Users) */
+function userBagScopeKey(user = null) {
+  const email = (user?.email || "").trim().toLowerCase();
+  return email ? email : "guest";
+}
+function getScopedCartKey(user = null) {
+  return `${STORAGE_KEYS.CART}_${userBagScopeKey(user)}`;
+}
+function getScopedWishlistKey(user = null) {
+  return `${STORAGE_KEYS.WISHLIST}_${userBagScopeKey(user)}`;
+}
+// Clean up legacy unscoped keys so old shared carts cannot bleed across accounts
+try {
+  localStorage.removeItem(STORAGE_KEYS.CART);
+  localStorage.removeItem(STORAGE_KEYS.WISHLIST);
+} catch {}
+
+const _initialUser = loadLS(STORAGE_KEYS.USER, null);
+
 let state = {
   products: normalizeProducts(loadLS(STORAGE_KEYS.PRODUCTS, null) || JSON.parse(JSON.stringify(DEFAULT_PRODUCTS))),
   orders: loadLS(STORAGE_KEYS.ORDERS, [{
@@ -72,9 +91,9 @@ let state = {
   }]),
   bookings: loadLS(STORAGE_KEYS.BOOKINGS, []),
   reviews: loadLS(STORAGE_KEYS.REVIEWS, []),
-  cart: loadLS(STORAGE_KEYS.CART, []),
-  wishlist: loadLS(STORAGE_KEYS.WISHLIST, []),
-  activeUser: loadLS(STORAGE_KEYS.USER, null),
+  activeUser: _initialUser,
+  cart: loadLS(getScopedCartKey(_initialUser), []),
+  wishlist: loadLS(getScopedWishlistKey(_initialUser), []),
   isAdmin: loadLS(STORAGE_KEYS.ADMIN, false),
   adminToken: loadLS(STORAGE_KEYS.ADMIN_TOKEN, ""),
   a11y: loadLS(STORAGE_KEYS.A11Y, { scale: 1, highContrast: false, readableFont: false, reducedMotion: false }),
@@ -82,11 +101,82 @@ let state = {
   activeCategory: "All",
   maxPriceFilter: 5000,
   couponApplied: false,
+  cartAuthPromptOpen: false,
+  cartAuthMode: "login",
   currentPage: document.body.dataset.page || "home",
   currentPdpId: null,
   currentPdpReviews: [],
   editorGallery: []
 };
+
+function mergeCartItems(baseCart = [], extraCart = []) {
+  const map = new Map();
+  [...baseCart, ...extraCart].forEach(item => {
+    if (!item?.id) return;
+    const prev = map.get(item.id);
+    if (prev) prev.qty = Number(prev.qty || 1) + Number(item.qty || 1);
+    else map.set(item.id, { ...item, qty: Number(item.qty || 1) });
+  });
+  return Array.from(map.values());
+}
+
+function mergeWishlistIds(baseList = [], extraList = []) {
+  return Array.from(new Set([...(baseList || []), ...(extraList || [])].filter(Boolean)));
+}
+
+function persistUserBag(syncCloud = true) {
+  saveLS(getScopedCartKey(state.activeUser), state.cart);
+  saveLS(getScopedWishlistKey(state.activeUser), state.wishlist);
+  if (syncCloud && state.activeUser?.email) {
+    apiRequest("/customers/bag", "PUT", {
+      email: state.activeUser.email,
+      cart: state.cart,
+      wishlist: state.wishlist
+    });
+  }
+}
+
+async function activateCustomerBagOnSignIn(user, cloudCart = null, cloudWish = null) {
+  const guestCart = loadLS(getScopedCartKey(null), []);
+  const guestWish = loadLS(getScopedWishlistKey(null), []);
+  const localAccountCart = loadLS(getScopedCartKey(user), []);
+  const localAccountWish = loadLS(getScopedWishlistKey(user), []);
+
+  let accountCart = Array.isArray(cloudCart) ? cloudCart : localAccountCart;
+  let accountWish = Array.isArray(cloudWish) ? cloudWish : localAccountWish;
+
+  if (!Array.isArray(cloudCart) && user?.email) {
+    const bagRes = await apiRequest(`/customers/bag?email=${encodeURIComponent(user.email)}`, "GET");
+    if (bagRes && !bagRes._error) {
+      if (Array.isArray(bagRes.cart)) accountCart = bagRes.cart;
+      if (Array.isArray(bagRes.wishlist)) accountWish = bagRes.wishlist;
+    }
+  }
+
+  // Merge any items added as guest right before signing in, then clear temporary guest bag
+  state.cart = mergeCartItems(accountCart, guestCart);
+  state.wishlist = mergeWishlistIds(accountWish, guestWish);
+  saveLS(getScopedCartKey(null), []);
+  saveLS(getScopedWishlistKey(null), []);
+  persistUserBag(true);
+  updateHeaderBadges();
+}
+
+async function syncLoggedInCustomerBag() {
+  if (!state.activeUser?.email) return;
+  const res = await apiRequest(`/customers/bag?email=${encodeURIComponent(state.activeUser.email)}`, "GET");
+  if (res && !res._error && Array.isArray(res.cart)) {
+    state.cart = res.cart;
+    state.wishlist = Array.isArray(res.wishlist) ? res.wishlist : state.wishlist;
+    saveLS(getScopedCartKey(state.activeUser), state.cart);
+    saveLS(getScopedWishlistKey(state.activeUser), state.wishlist);
+    updateHeaderBadges();
+    if (state.currentPage === "home") renderHome();
+    if (state.currentPage === "shop") renderShop();
+    if (state.currentPage === "product") renderProductPage();
+    if (state.currentPage === "account") renderAccountView();
+  }
+}
 saveLS(STORAGE_KEYS.PRODUCTS, state.products);
 
 function escapeHTML(str) {
@@ -239,7 +329,7 @@ function injectGlobalShell() {
         <span>📸</span> <span>Instagram</span>
       </a>
       <a class="wa-float" href="https://wa.me/917977990075?text=Hello%20Divine%20Ray%20by%20Bhagyashree%2C%20I%20would%20like%20to%20enquire%20about%20your%20collection." target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
-        <span>💬</span> <span>WhatsApp</span>
+        <span>💬</span> <span>WhatsApp 7977990075</span>
       </a>
     `;
 
@@ -1367,12 +1457,12 @@ function openQuickView(id) {
 }
 
 /* =====================================================================
-   SHARED WISHLIST, SHOPPING BAG & CHECKOUT
+   PRIVATE PER-ACCOUNT WISHLIST, SHOPPING BAG & AUTH-GATED CHECKOUT
 ===================================================================== */
 function toggleWishlist(id) {
   if (state.wishlist.includes(id)) { state.wishlist = state.wishlist.filter(x => x !== id); showToast("Removed from Wishlist"); }
   else { state.wishlist.push(id); showToast("Saved to Wishlist ♡"); }
-  saveLS(STORAGE_KEYS.WISHLIST, state.wishlist);
+  persistUserBag(true);
   updateHeaderBadges();
   if (state.currentPage === "home") renderHome();
   if (state.currentPage === "shop") renderShop();
@@ -1386,7 +1476,7 @@ function addToCart(id) {
   const existing = state.cart.find(c => c.id === id);
   if (existing) { existing.qty += 1; existing.price = p.price; existing.name = p.name; }
   else state.cart.push({ id: p.id, name: p.name, price: p.price, qty: 1 });
-  saveLS(STORAGE_KEYS.CART, state.cart);
+  persistUserBag(true);
   updateHeaderBadges();
   showToast(`Added ${p.name} to your Shopping Bag`);
   openCart();
@@ -1397,7 +1487,7 @@ function changeCartQty(id, delta) {
   if (!item) return;
   item.qty += delta;
   if (item.qty <= 0) state.cart = state.cart.filter(c => c.id !== id);
-  saveLS(STORAGE_KEYS.CART, state.cart);
+  persistUserBag(true);
   updateHeaderBadges();
   renderCart();
 }
@@ -1408,10 +1498,110 @@ function applyCoupon() {
   else showToast("Invalid code. Try DIVINE10 for 10% off.");
 }
 
-function openCart() {
+function openCart(showAuthImmediately = false) {
+  if (showAuthImmediately && !state.activeUser) state.cartAuthPromptOpen = true;
   renderCart();
   document.getElementById("overlay")?.classList.add("open");
   document.getElementById("cartDrawer")?.classList.add("open");
+}
+
+function proceedToBuyFromCart() {
+  if (!state.activeUser) {
+    state.cartAuthPromptOpen = true;
+    renderCart();
+    setTimeout(() => {
+      document.getElementById("cartAuthGate")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById("cartLoginEmail")?.focus();
+    }, 80);
+    showToast("Please sign in or create an account to proceed to checkout.");
+    return;
+  }
+  document.getElementById("checkoutForm")?.requestSubmit();
+}
+
+function switchCartAuthMode(mode) {
+  state.cartAuthMode = mode;
+  renderCart();
+  setTimeout(() => {
+    document.getElementById("cartAuthGate")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 40);
+}
+
+async function handleCartInlineLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById("cartLoginEmail").value.trim().toLowerCase();
+  const password = document.getElementById("cartLoginPass").value;
+  let loggedUser = null, cloudCart = null, cloudWish = null;
+
+  const cloudRes = await apiRequest("/customers/login", "POST", { email, password });
+  if (cloudRes && cloudRes.user) {
+    loggedUser = cloudRes.user;
+    cloudCart = cloudRes.cart;
+    cloudWish = cloudRes.wishlist;
+  } else if (cloudRes?._error) {
+    showToast("Invalid credentials. Try creating a new account or Demo Login.");
+    return;
+  } else {
+    const found = state.customers.find(c => c.email === email && c.password === password);
+    if (!found) { showToast("Invalid credentials. Try Demo Login or Create Account."); return; }
+    loggedUser = found;
+  }
+
+  state.activeUser = loggedUser;
+  saveLS(STORAGE_KEYS.USER, loggedUser);
+  state.cartAuthPromptOpen = false;
+  await activateCustomerBagOnSignIn(loggedUser, cloudCart, cloudWish);
+  showToast(`Signed in as ${loggedUser.name} — ready to checkout!`);
+  renderCart();
+  if (state.currentPage === "account") { renderAccountView(); syncCustomerOrders(); }
+}
+
+async function handleCartInlineRegister(e) {
+  e.preventDefault();
+  const email = document.getElementById("cartRegEmail").value.trim().toLowerCase();
+  const user = {
+    name: document.getElementById("cartRegName").value.trim(),
+    email,
+    phone: document.getElementById("cartRegPhone").value.trim(),
+    address: document.getElementById("cartRegAddress").value.trim(),
+    password: document.getElementById("cartRegPass").value,
+    joined: new Date().toLocaleDateString("en-IN"),
+    cart: state.cart,
+    wishlist: state.wishlist
+  };
+  const cloudRes = await apiRequest("/customers/register", "POST", user);
+  if (cloudRes?._status === 409) {
+    showToast("Email already registered. Switching to Sign In.");
+    switchCartAuthMode("login");
+    return;
+  }
+  if (!cloudRes && state.customers.some(c => c.email === email)) {
+    showToast("Account already exists. Switching to Sign In.");
+    switchCartAuthMode("login");
+    return;
+  }
+
+  state.customers.unshift(user);
+  state.activeUser = user;
+  saveLS(STORAGE_KEYS.CUSTOMERS, state.customers);
+  saveLS(STORAGE_KEYS.USER, user);
+  state.cartAuthPromptOpen = false;
+  await activateCustomerBagOnSignIn(user, cloudRes?.cart, cloudRes?.wishlist);
+  showToast(`Account created! Welcome, ${user.name}.`);
+  renderCart();
+  if (state.currentPage === "account") renderAccountView();
+}
+
+async function handleCartDemoLogin() {
+  const demo = state.customers[0];
+  if (!demo) return;
+  state.activeUser = demo;
+  saveLS(STORAGE_KEYS.USER, demo);
+  state.cartAuthPromptOpen = false;
+  await activateCustomerBagOnSignIn(demo);
+  showToast(`Signed in as ${demo.name} — checkout unlocked!`);
+  renderCart();
+  if (state.currentPage === "account") { renderAccountView(); syncCustomerOrders(); }
 }
 
 function renderCart() {
@@ -1430,7 +1620,73 @@ function renderCart() {
   const discount = state.couponApplied ? Math.round(subtotal * 0.1) : 0;
   const total = subtotal - discount;
 
+  const accountBanner = state.activeUser
+    ? `<div class="cart-account-pill">
+         <span>🔒 Private Bag for <strong>${escapeHTML(state.activeUser.name)}</strong></span>
+         <button type="button" style="background:none;border:none;color:var(--gold-light);font-size:0.72rem;cursor:pointer;text-decoration:underline;" onclick="logoutCustomer()">Sign Out</button>
+       </div>`
+    : `<div class="cart-account-pill">
+         <span>Guest Bag • <strong>Sign in to buy</strong></span>
+         <button type="button" style="background:none;border:none;color:var(--gold-light);font-size:0.72rem;cursor:pointer;text-decoration:underline;" onclick="proceedToBuyFromCart()">Sign In</button>
+       </div>`;
+
+  const checkoutOrAuthBlock = state.activeUser
+    ? `<div class="lux-card" style="padding:1.1rem; margin-top:0.8rem;">
+        <h4 style="font-family:var(--font-serif); font-size:1.3rem; color:#fff; margin-bottom:0.8rem;">Checkout Details</h4>
+        <form id="checkoutForm" onsubmit="placeOrder(event)">
+          <div class="form-group"><input class="input-field" id="chkName" required placeholder="Full Name *" value="${escapeHTML(state.activeUser.name || "")}" /></div>
+          <div class="form-group"><input class="input-field" id="chkPhone" required placeholder="Mobile / WhatsApp Number *" value="${escapeHTML(state.activeUser.phone || "")}" /></div>
+          <div class="form-group"><input class="input-field" type="email" id="chkEmail" required placeholder="Email Address *" value="${escapeHTML(state.activeUser.email || "")}" /></div>
+          <div class="form-group">
+            <select class="select-field" id="chkDelivery">
+              <option value="Akola Store Pickup (Free)">Akola Boutique Pickup — Jawahar Nagar Sq. (Free)</option>
+              <option value="Standard Courier Dispatch">Courier Delivery (Confirmed on WhatsApp)</option>
+            </select>
+          </div>
+          <div class="form-group"><input class="input-field" id="chkAddress" required placeholder="Full Delivery Address / Akola Area *" value="${escapeHTML(state.activeUser.address || "")}" /></div>
+          <div class="form-group">
+            <select class="select-field" id="chkPayment">
+              <option value="UPI / WhatsApp Confirmation">UPI / Confirm via WhatsApp (7977990075)</option>
+              <option value="Pay at Akola Store">Pay at Jawahar Nagar Square Boutique</option>
+            </select>
+          </div>
+          <label style="display:flex; gap:0.55rem; align-items:flex-start; font-size:0.79rem; color:var(--text); background:rgba(168,50,75,0.2); padding:0.7rem; border-radius:12px; border:1px solid rgba(243,220,159,0.3); cursor:pointer;">
+            <input type="checkbox" id="chkPolicy" required style="margin-top:3px; accent-color:var(--gold);" />
+            <span>I agree to Divine Ray's <a href="terms.html" target="_blank" style="color:var(--gold-light); text-decoration:underline;">Terms & Conditions</a>, <a href="privacy.html" target="_blank" style="color:var(--gold-light); text-decoration:underline;">Privacy Policy</a>, and <a href="refund.html" target="_blank" style="color:var(--gold-light); text-decoration:underline;">Cancellation & Refund Policy</a> (Strict No Return, No Exchange).</span>
+          </label>
+        </form>
+      </div>`
+    : (state.cartAuthPromptOpen
+        ? `<div class="cart-auth-gate" id="cartAuthGate">
+            <span class="eyebrow" style="margin-bottom:0.25rem;">Account Required to Buy</span>
+            <h4 style="font-family:var(--font-serif); font-size:1.45rem; color:#fff; line-height:1.15;">Sign In or Create Account</h4>
+            <p style="font-size:0.8rem; color:var(--text-soft); margin-top:0.25rem;">Your bag items stay private to your account and sync across devices.</p>
+            <div class="cart-auth-tabs">
+              <button type="button" class="cart-auth-tab ${state.cartAuthMode === "login" ? "active" : ""}" onclick="switchCartAuthMode('login')">Sign In</button>
+              <button type="button" class="cart-auth-tab ${state.cartAuthMode === "register" ? "active" : ""}" onclick="switchCartAuthMode('register')">Create Account</button>
+            </div>
+            ${state.cartAuthMode === "login"
+              ? `<form onsubmit="handleCartInlineLogin(event)">
+                   <div class="form-group"><input class="input-field" type="email" id="cartLoginEmail" required placeholder="Email Address *" /></div>
+                   <div class="form-group"><input class="input-field" type="password" id="cartLoginPass" required placeholder="Password *" /></div>
+                   <button type="submit" class="btn btn-gold btn-sm" style="width:100%; margin-bottom:0.5rem;">Sign In & Continue</button>
+                   <button type="button" class="btn btn-outline btn-sm" style="width:100%;" onclick="handleCartDemoLogin()">1-Click Demo Customer Login</button>
+                 </form>`
+              : `<form onsubmit="handleCartInlineRegister(event)">
+                   <div class="form-group"><input class="input-field" id="cartRegName" required placeholder="Full Name *" /></div>
+                   <div class="form-group"><input class="input-field" type="email" id="cartRegEmail" required placeholder="Email Address *" /></div>
+                   <div class="form-group"><input class="input-field" id="cartRegPhone" required placeholder="10-Digit Mobile / WhatsApp *" /></div>
+                   <div class="form-group"><input class="input-field" id="cartRegAddress" placeholder="Delivery Address (Akola / City)" /></div>
+                   <div class="form-group"><input class="input-field" type="password" id="cartRegPass" required minlength="6" placeholder="Create Password (min 6 chars) *" /></div>
+                   <button type="submit" class="btn btn-gold btn-sm" style="width:100%;">Create Account & Checkout</button>
+                 </form>`}
+          </div>`
+        : `<div class="policy-alert" style="font-size:0.82rem; margin-top:0.9rem;">
+             <strong>Private Checkout:</strong> Tap <strong>Proceed to Buy</strong> below to sign in or create your personal account so your bag, orders, and PDF receipts remain strictly private to you.
+           </div>`);
+
   body.innerHTML = `
+    ${accountBanner}
     ${state.cart.map(item => {
       const prod = state.products.find(p => p.id === item.id) || DEFAULT_PRODUCTS[0];
       return `
@@ -1454,31 +1710,7 @@ function renderCart() {
       <input class="input-field" id="couponInput" placeholder="Coupon (Try DIVINE10)" value="${state.couponApplied ? "DIVINE10" : ""}" />
       <button class="btn btn-outline btn-sm" onclick="applyCoupon()">Apply</button>
     </div>
-    <div class="lux-card" style="padding:1.1rem; margin-top:0.8rem;">
-      <h4 style="font-family:var(--font-serif); font-size:1.3rem; color:#fff; margin-bottom:0.8rem;">Checkout Details</h4>
-      <form id="checkoutForm" onsubmit="placeOrder(event)">
-        <div class="form-group"><input class="input-field" id="chkName" required placeholder="Full Name *" value="${escapeHTML(state.activeUser?.name || "")}" /></div>
-        <div class="form-group"><input class="input-field" id="chkPhone" required placeholder="Mobile / WhatsApp Number *" value="${escapeHTML(state.activeUser?.phone || "")}" /></div>
-        <div class="form-group"><input class="input-field" type="email" id="chkEmail" required placeholder="Email Address *" value="${escapeHTML(state.activeUser?.email || "")}" /></div>
-        <div class="form-group">
-          <select class="select-field" id="chkDelivery">
-            <option value="Akola Store Pickup (Free)">Akola Boutique Pickup — Jawahar Nagar Sq. (Free)</option>
-            <option value="Standard Courier Dispatch">Courier Delivery (Confirmed on WhatsApp)</option>
-          </select>
-        </div>
-        <div class="form-group"><input class="input-field" id="chkAddress" required placeholder="Full Delivery Address / Akola Area *" value="${escapeHTML(state.activeUser?.address || "")}" /></div>
-        <div class="form-group">
-          <select class="select-field" id="chkPayment">
-            <option value="UPI / WhatsApp Confirmation">UPI / Confirm via WhatsApp (7977990075)</option>
-            <option value="Pay at Akola Store">Pay at Jawahar Nagar Square Boutique</option>
-          </select>
-        </div>
-        <label style="display:flex; gap:0.55rem; align-items:flex-start; font-size:0.79rem; color:var(--text); background:rgba(168,50,75,0.2); padding:0.7rem; border-radius:12px; border:1px solid rgba(243,220,159,0.3); cursor:pointer;">
-          <input type="checkbox" id="chkPolicy" required style="margin-top:3px; accent-color:var(--gold);" />
-          <span>I agree to Divine Ray's <a href="terms.html" target="_blank" style="color:var(--gold-light); text-decoration:underline;">Terms & Conditions</a>, <a href="privacy.html" target="_blank" style="color:var(--gold-light); text-decoration:underline;">Privacy Policy</a>, and <a href="refund.html" target="_blank" style="color:var(--gold-light); text-decoration:underline;">Cancellation & Refund Policy</a> (Strict No Return, No Exchange).</span>
-        </label>
-      </form>
-    </div>
+    ${checkoutOrAuthBlock}
   `;
 
   foot.innerHTML = `
@@ -1487,12 +1719,18 @@ function renderCart() {
       ${discount ? `<div style="display:flex; justify-content:space-between; color:#9CF2C4;"><span>Discount (DIVINE10)</span><span>- ₹${discount.toLocaleString("en-IN")}</span></div>` : ""}
       <div style="display:flex; justify-content:space-between; font-weight:700; font-size:1.08rem; color:var(--gold-light); border-top:1px solid rgba(243,220,159,0.2); padding-top:0.45rem;"><span>Total Payable</span><span>₹${total.toLocaleString("en-IN")}</span></div>
     </div>
-    <button class="btn btn-gold" style="width:100%;" onclick="document.getElementById('checkoutForm').requestSubmit()">Place Order</button>
+    ${state.activeUser
+      ? `<button class="btn btn-gold" style="width:100%;" onclick="document.getElementById('checkoutForm').requestSubmit()">Place Order</button>`
+      : `<button class="btn btn-gold" style="width:100%;" onclick="proceedToBuyFromCart()">Proceed to Buy →</button>`}
   `;
 }
 
 async function placeOrder(e) {
   e.preventDefault();
+  if (!state.activeUser) {
+    proceedToBuyFromCart();
+    return;
+  }
   if (!document.getElementById("chkPolicy").checked) { showToast("Please accept the Terms & Policy to continue."); return; }
   const subtotal = state.cart.reduce((s, i) => s + Number(i.price) * i.qty, 0);
   const discount = state.couponApplied ? Math.round(subtotal * 0.1) : 0;
@@ -1518,11 +1756,17 @@ async function placeOrder(e) {
 
   state.cart = [];
   state.couponApplied = false;
-  saveLS(STORAGE_KEYS.CART, state.cart);
+  persistUserBag(true);
   updateHeaderBadges();
 
   const itemSummary = order.items.map(i => `${i.name} x${i.qty} (₹${i.price})`).join(", ");
-  const waMsg = encodeURIComponent(`Hello Divine Ray by Bhagyashree! New Order ${order.id}\nName: ${order.customerName}\nPhone: ${order.customerPhone}\nItems: ${itemSummary}\nTotal: ₹${order.total}\nDelivery: ${order.deliveryMode}\nPolicy: Accepted No Return, No Exchange.`);
+  const waMsg = encodeURIComponent(`Hello Divine Ray by Bhagyashree! New Order ${order.id}
+Name: ${order.customerName}
+Phone: ${order.customerPhone}
+Items: ${itemSummary}
+Total: ₹${order.total}
+Delivery: ${order.deliveryMode}
+Policy: Accepted No Return, No Exchange.`);
 
   document.getElementById("cartBody").innerHTML = `
     <div style="text-align:center; padding:2rem 0.6rem;">
@@ -1583,7 +1827,9 @@ async function handleCustomerRegister(e) {
     email, phone: document.getElementById("regPhone").value.trim(),
     address: document.getElementById("regAddress").value.trim(),
     password: document.getElementById("regPass").value,
-    joined: new Date().toLocaleDateString("en-IN")
+    joined: new Date().toLocaleDateString("en-IN"),
+    cart: state.cart,
+    wishlist: state.wishlist
   };
   const cloudRes = await apiRequest("/customers/register", "POST", user);
   if (cloudRes?._status === 409) { showToast("Email already registered. Please Sign In."); switchAuthTab("login"); return; }
@@ -1593,6 +1839,7 @@ async function handleCustomerRegister(e) {
   state.activeUser = user;
   saveLS(STORAGE_KEYS.CUSTOMERS, state.customers);
   saveLS(STORAGE_KEYS.USER, user);
+  await activateCustomerBagOnSignIn(user, cloudRes?.cart, cloudRes?.wishlist);
   showToast(`Welcome to Divine Ray, ${user.name}!`);
   renderAccountView();
 }
@@ -1601,9 +1848,12 @@ async function handleCustomerLogin(e) {
   e.preventDefault();
   const email = document.getElementById("loginEmail").value.trim().toLowerCase();
   const password = document.getElementById("loginPass").value;
+  let cloudCart = null, cloudWish = null;
   const cloudRes = await apiRequest("/customers/login", "POST", { email, password });
   if (cloudRes && cloudRes.user) {
     state.activeUser = cloudRes.user;
+    cloudCart = cloudRes.cart;
+    cloudWish = cloudRes.wishlist;
   } else if (cloudRes?._error) {
     showToast("Invalid credentials."); return;
   } else {
@@ -1612,24 +1862,37 @@ async function handleCustomerLogin(e) {
     state.activeUser = found;
   }
   saveLS(STORAGE_KEYS.USER, state.activeUser);
+  await activateCustomerBagOnSignIn(state.activeUser, cloudCart, cloudWish);
   showToast(`Signed in as ${state.activeUser.name}`);
   renderAccountView();
   syncCustomerOrders();
 }
 
-function demoCustomerLogin() {
+async function demoCustomerLogin() {
   state.activeUser = state.customers[0];
   saveLS(STORAGE_KEYS.USER, state.activeUser);
+  await activateCustomerBagOnSignIn(state.activeUser);
   showToast(`Demo signed in as ${state.activeUser.name}`);
   renderAccountView();
   syncCustomerOrders();
 }
 
 function logoutCustomer() {
+  // Save current user's private bag first, then switch back to a clean empty guest bag
+  if (state.activeUser) persistUserBag(true);
   state.activeUser = null;
+  state.couponApplied = false;
+  state.cartAuthPromptOpen = false;
   saveLS(STORAGE_KEYS.USER, null);
-  showToast("Signed out safely");
-  renderAccountView();
+  state.cart = loadLS(getScopedCartKey(null), []);
+  state.wishlist = loadLS(getScopedWishlistKey(null), []);
+  updateHeaderBadges();
+  renderCart();
+  if (state.currentPage === "home") renderHome();
+  if (state.currentPage === "shop") renderShop();
+  if (state.currentPage === "product") renderProductPage();
+  if (state.currentPage === "account") renderAccountView();
+  showToast("Signed out — your private bag is safely saved to your account.");
 }
 
 function switchCustDashTab(tab, btn) {
@@ -2311,19 +2574,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   syncPublicCatalogue();
-});
+  if (state.activeUser?.email) syncLoggedInCustomerBag();
 
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeAllOverlays(); });
-
-/* =====================================================================
-   LUXURY FLOATING CTA ICONS + SCROLL-BASED SHOW / HIDE
-===================================================================== */
-document.addEventListener("DOMContentLoaded", () => {
+  // Luxury Floating CTA SVG Icons + Smooth Scroll Reveal
   const igBtn = document.querySelector(".ig-float");
   const waBtn = document.querySelector(".wa-float");
-  if (!igBtn && !waBtn) return;
-
-  // Replace emojis with crisp gold vector icons & clean labels
   if (igBtn) {
     igBtn.innerHTML = `
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2334,7 +2589,6 @@ document.addEventListener("DOMContentLoaded", () => {
       <span>Instagram</span>
     `;
   }
-
   if (waBtn) {
     waBtn.innerHTML = `
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2344,14 +2598,16 @@ document.addEventListener("DOMContentLoaded", () => {
       <span>WhatsApp</span>
     `;
   }
-
-  const SCROLL_THRESHOLD = 220; // Pixels scrolled before buttons smoothly appear
-  const updateFloatingCtas = () => {
-    const show = window.scrollY > SCROLL_THRESHOLD;
-    igBtn?.classList.toggle("cta-visible", show);
-    waBtn?.classList.toggle("cta-visible", show);
-  };
-
-  window.addEventListener("scroll", updateFloatingCtas, { passive: true });
-  updateFloatingCtas();
+  if (igBtn || waBtn) {
+    const SCROLL_THRESHOLD = 220;
+    const updateFloatingCtas = () => {
+      const show = window.scrollY > SCROLL_THRESHOLD;
+      igBtn?.classList.toggle("cta-visible", show);
+      waBtn?.classList.toggle("cta-visible", show);
+    };
+    window.addEventListener("scroll", updateFloatingCtas, { passive: true });
+    updateFloatingCtas();
+  }
 });
+
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeAllOverlays(); });
