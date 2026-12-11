@@ -1528,3 +1528,25 @@ footer a:hover { color: var(--gold-light); }
 @media (max-width: 520px) {
   .pdp-spec-grid { grid-template-columns: 1fr; }
 }
+
+/* Fix Long Handles/Text Overflowing Inside Glass Cards on Mobile */
+.lux-card-highlight > *,
+.lux-card > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.lux-card-highlight h2 {
+  font-size: clamp(1.32rem, 5.8vw, 2.15rem) !important;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+.lux-card-highlight p,
+.lux-card p {
+  overflow-wrap: break-word;
+}
+@media (max-width: 600px) {
+  .lux-card-highlight,
+  .lux-card {
+    padding: 1.4rem;
+  }
+}
