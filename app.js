@@ -2314,3 +2314,44 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeAllOverlays(); });
+
+/* =====================================================================
+   LUXURY FLOATING CTA ICONS + SCROLL-BASED SHOW / HIDE
+===================================================================== */
+document.addEventListener("DOMContentLoaded", () => {
+  const igBtn = document.querySelector(".ig-float");
+  const waBtn = document.querySelector(".wa-float");
+  if (!igBtn && !waBtn) return;
+
+  // Replace emojis with crisp gold vector icons & clean labels
+  if (igBtn) {
+    igBtn.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="2" width="20" height="20" rx="5"></rect>
+        <circle cx="12" cy="12" r="4.2"></circle>
+        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"></circle>
+      </svg>
+      <span>Instagram</span>
+    `;
+  }
+
+  if (waBtn) {
+    waBtn.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.6-5.2A8.5 8.5 0 1 1 21 11.5z"></path>
+        <path d="M9.5 9.3c.2-.5.5-.5.8-.5h.5c.2 0 .4.1.5.4l.7 1.6c.1.3 0 .5-.1.7l-.4.5c.5.9 1.3 1.7 2.2 2.2l.5-.4c.2-.2.4-.2.7-.1l1.6.7c.3.1.4.3.4.5v.5c0 .3 0 .6-.5.8-.6.3-1.9.4-3.7-.5-1.7-.8-3-2.1-3.8-3.8-.9-1.8-.8-3.1-.5-3.7z"></path>
+      </svg>
+      <span>WhatsApp</span>
+    `;
+  }
+
+  const SCROLL_THRESHOLD = 220; // Pixels scrolled before buttons smoothly appear
+  const updateFloatingCtas = () => {
+    const show = window.scrollY > SCROLL_THRESHOLD;
+    igBtn?.classList.toggle("cta-visible", show);
+    waBtn?.classList.toggle("cta-visible", show);
+  };
+
+  window.addEventListener("scroll", updateFloatingCtas, { passive: true });
+  updateFloatingCtas();
+});
