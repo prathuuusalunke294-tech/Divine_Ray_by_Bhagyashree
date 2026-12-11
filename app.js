@@ -13,6 +13,34 @@ const API_CONFIG = {
 
 const isCloudConfigured = () => API_CONFIG.USE_BACKEND && !API_CONFIG.BASE_URL.includes("YOUR_USERNAME");
 
+/* =====================================================================
+   FIREBASE PHONE AUTH CONFIG (ONE-TIME MOBILE OTP ON SIGNUP)
+   Paste your Firebase Web App config from Firebase Console -> Project Settings
+===================================================================== */
+const FIREBASE_CONFIG = {
+  ENABLED: true,
+  apiKey: "YOUR_FIREBASE_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  appId: "YOUR_FIREBASE_APP_ID"
+};
+
+const isFirebaseConfigured = () =>
+  Boolean(
+    FIREBASE_CONFIG.ENABLED &&
+    FIREBASE_CONFIG.apiKey &&
+    !FIREBASE_CONFIG.apiKey.includes("YOUR_") &&
+    FIREBASE_CONFIG.projectId &&
+    !FIREBASE_CONFIG.projectId.includes("YOUR_")
+  );
+
+function normalizeIndianPhone(raw) {
+  let digits = String(raw || "").replace(/\D/g, "");
+  if (digits.length === 12 && digits.startsWith("91")) digits = digits.slice(2);
+  else if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
+  return /^[6-9]\d{9}$/.test(digits) ? digits : "";
+}
+
 const DEFAULT_PRODUCTS = [
   { id: "DR-SAR-01", name: "Mul Cotton Saree", category: "Handloom & Prints", price: 1450, color: "Ivory Cream & Soft Gold Zari", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "In Stock", featured: true, img: "", gallery: [], palette: ["#6D4C3D", "#D9C3A3", "#2A1B14"], desc: "Feather-light, breathable handspun mulmul cotton drape finished with a delicate zari border—effortless grace for warm Indian days." },
   { id: "DR-SAR-02", name: "Super Net Saree", category: "Contemporary Drapes", price: 1850, color: "Blush Rose & Champagne", spec: "5.5m Saree + Unstitched Blouse Piece", stock: "In Stock", featured: false, img: "", gallery: [], palette: ["#6B2D3E", "#C98A99", "#240D15"], desc: "Graceful airy super net drape featuring subtle shimmer motifs and crisp scalloped edging for receptions and evening gatherings." },
@@ -432,6 +460,7 @@ function injectGlobalShell() {
       </div>
 
       <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+      <div id="firebaseRecaptchaContainer" style="position:fixed;bottom:0;left:0;z-index:2000;"></div>
     `);
   }
 }
@@ -1509,6 +1538,330 @@ function openQuickView(id) {
 }
 
 /* =====================================================================
+   FIREBASE PHONE AUTH — ONE-TIME MOBILE OTP VERIFICATION ENGINE
+   Lazy-loads Firebase Compat SDK only when needed (works on ALL pages)
+===================================================================== */
+const otpState = {
+  account: { phone: "", otpSent: false, verified: false, idToken: "", confirmationResult: null, previewCode: "", resendUntil: 0, timerId: null },
+  cart:    { phone: "", otpSent: false, verified: false, idToken: "", confirmationResult: null, previewCode: "", resendUntil: 0, timerId: null }
+};
+
+let _firebaseSdkPromise = null;
+function loadExternalScript(src) {
+  return new Promise((resolve, reject) => {
+    if (document.querySelector(`script[src="${src}"]`)) return resolve();
+    const s = document.createElement("script");
+    s.src = src;
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error(`Failed to load ${src}`));
+    document.head.appendChild(s);
+  });
+}
+
+async function ensureFirebaseAuthLoaded() {
+  if (!_firebaseSdkPromise) {
+    _firebaseSdkPromise = (async () => {
+      await loadExternalScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
+      await loadExternalScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js");
+      if (!window.firebase) throw new Error("Firebase SDK unavailable.");
+      if (!window.firebase.apps.length) {
+        window.firebase.initializeApp({
+          apiKey: FIREBASE_CONFIG.apiKey,
+          authDomain: FIREBASE_CONFIG.authDomain,
+          projectId: FIREBASE_CONFIG.projectId,
+          appId: FIREBASE_CONFIG.appId
+        });
+      }
+      window.firebase.auth().useDeviceLanguage();
+      return window.firebase.auth();
+    })().catch(err => {
+      _firebaseSdkPromise = null;
+      throw err;
+    });
+  }
+  return _firebaseSdkPromise;
+}
+
+function getFreshRecaptchaVerifier() {
+  try {
+    if (window._fbRecaptchaVerifier) {
+      window._fbRecaptchaVerifier.clear();
+      window._fbRecaptchaVerifier = null;
+    }
+  } catch {}
+  const host = document.getElementById("firebaseRecaptchaContainer");
+  if (!host) throw new Error("Missing reCAPTCHA mount element.");
+  host.innerHTML = '<div id="fbRecaptchaMount"></div>';
+  window._fbRecaptchaVerifier = new window.firebase.auth.RecaptchaVerifier("fbRecaptchaMount", {
+    size: "invisible",
+    callback: () => {},
+    "expired-callback": () => {
+      showToast("Security check expired. Please tap Send OTP again.");
+    }
+  });
+  return window._fbRecaptchaVerifier;
+}
+
+function getOtpElementIds(ctx) {
+  const isCart = ctx === "cart";
+  return {
+    phoneId: isCart ? "cartRegPhone" : "regPhone",
+    emailId: isCart ? "cartRegEmail" : "regEmail",
+    sendBtnId: isCart ? "cartSendOtpBtn" : "accountSendOtpBtn",
+    statusId: isCart ? "cartOtpStatus" : "accountOtpStatus",
+    boxId: isCart ? "cartOtpBox" : "accountOtpBox",
+    targetId: isCart ? "cartOtpTarget" : "accountOtpTarget",
+    codeId: isCart ? "cartOtpCode" : "accountOtpCode",
+    verifyBtnId: isCart ? "cartVerifyOtpBtn" : "accountVerifyOtpBtn",
+    timerId: isCart ? "cartOtpTimerText" : "accountOtpTimerText",
+    resendBtnId: isCart ? "cartResendOtpBtn" : "accountResendOtpBtn",
+    submitBtnId: isCart ? "cartCreateSubmitBtn" : "accountCreateSubmitBtn"
+  };
+}
+
+function startOtpResendTimer(ctx, seconds = 60) {
+  const st = otpState[ctx];
+  if (st.timerId) clearInterval(st.timerId);
+  st.resendUntil = Date.now() + seconds * 1000;
+  const tick = () => {
+    const ids = getOtpElementIds(ctx);
+    const left = Math.max(0, Math.ceil((st.resendUntil - Date.now()) / 1000));
+    const timerEl = document.getElementById(ids.timerId);
+    const resendBtn = document.getElementById(ids.resendBtnId);
+    if (left > 0) {
+      if (timerEl) timerEl.textContent = `Resend available in ${left}s`;
+      if (resendBtn) { resendBtn.disabled = true; resendBtn.textContent = `Resend (${left}s)`; }
+    } else {
+      clearInterval(st.timerId);
+      st.timerId = null;
+      if (timerEl) timerEl.textContent = "Didn't receive SMS? You can resend now.";
+      if (resendBtn) { resendBtn.disabled = false; resendBtn.textContent = "Resend OTP"; }
+    }
+  };
+  tick();
+  st.timerId = setInterval(tick, 1000);
+}
+
+function syncOtpUI(ctx) {
+  const st = otpState[ctx];
+  const ids = getOtpElementIds(ctx);
+  const phoneInp = document.getElementById(ids.phoneId);
+  const sendBtn = document.getElementById(ids.sendBtnId);
+  const statusEl = document.getElementById(ids.statusId);
+  const boxEl = document.getElementById(ids.boxId);
+  const targetEl = document.getElementById(ids.targetId);
+  const submitBtn = document.getElementById(ids.submitBtnId);
+
+  if (phoneInp && st.phone && !phoneInp.value) phoneInp.value = st.phone;
+
+  if (st.verified) {
+    if (phoneInp) { phoneInp.readOnly = true; phoneInp.value = st.phone; }
+    if (sendBtn) { sendBtn.style.display = "none"; }
+    if (boxEl) { boxEl.style.display = "none"; }
+    if (statusEl) {
+      statusEl.innerHTML = `<span class="verified-phone-pill">✓ +91 ${escapeHTML(st.phone)} Verified (One-time check complete)</span>`;
+    }
+    if (submitBtn) {
+      submitBtn.textContent = ctx === "cart" ? "✓ Create Account & Checkout" : "✓ Create Divine Ray Account";
+      submitBtn.classList.remove("btn-primary");
+      submitBtn.classList.add("btn-gold");
+    }
+  } else if (st.otpSent) {
+    if (phoneInp) { phoneInp.readOnly = true; phoneInp.value = st.phone; }
+    if (sendBtn) { sendBtn.style.display = "none"; }
+    if (boxEl) { boxEl.style.display = "grid"; }
+    if (targetEl) { targetEl.textContent = `+91 ${st.phone}`; }
+    if (statusEl) {
+      statusEl.innerHTML = !isFirebaseConfigured()
+        ? `<div class="otp-setup-notice"><strong>Setup Preview Mode:</strong> Paste your Firebase keys in <code>app.js</code> for live SMS. Preview OTP: <strong>${escapeHTML(st.previewCode)}</strong></div>`
+        : "";
+    }
+    if (submitBtn) {
+      submitBtn.textContent = ctx === "cart" ? "Verify OTP Above to Checkout" : "Verify Mobile OTP & Create Account";
+    }
+  } else {
+    if (phoneInp) { phoneInp.readOnly = false; }
+    if (sendBtn) { sendBtn.style.display = "inline-flex"; sendBtn.disabled = false; sendBtn.textContent = "Send OTP"; }
+    if (boxEl) { boxEl.style.display = "none"; }
+    if (statusEl) {
+      statusEl.innerHTML = !isFirebaseConfigured()
+        ? `<div class="otp-setup-notice">Firebase keys not added yet — tap <strong>Send OTP</strong> to preview the flow, or add your Firebase config in <code>app.js</code> for live SMS.</div>`
+        : "";
+    }
+    if (submitBtn) {
+      submitBtn.textContent = ctx === "cart" ? "Verify Mobile OTP & Checkout" : "Verify Mobile OTP & Create Account";
+    }
+  }
+}
+
+function onSignupPhoneInput(ctx, rawVal) {
+  const st = otpState[ctx];
+  const digits = String(rawVal || "").replace(/\D/g, "").slice(0, 10);
+  const ids = getOtpElementIds(ctx);
+  const inp = document.getElementById(ids.phoneId);
+  if (inp && inp.value !== digits) inp.value = digits;
+  if (st.verified && st.phone !== digits) {
+    resetSignupOtp(ctx, false);
+  }
+}
+
+function resetSignupOtp(ctx, focusInput = true) {
+  const st = otpState[ctx];
+  if (st.timerId) clearInterval(st.timerId);
+  st.phone = "";
+  st.otpSent = false;
+  st.verified = false;
+  st.idToken = "";
+  st.confirmationResult = null;
+  st.previewCode = "";
+  st.resendUntil = 0;
+  st.timerId = null;
+  syncOtpUI(ctx);
+  if (focusInput) {
+    const ids = getOtpElementIds(ctx);
+    const inp = document.getElementById(ids.phoneId);
+    if (inp) { inp.readOnly = false; inp.focus(); }
+  }
+}
+
+async function sendSignupOtp(ctx, isResend = false) {
+  const st = otpState[ctx];
+  const ids = getOtpElementIds(ctx);
+  const rawPhone = document.getElementById(ids.phoneId)?.value || st.phone;
+  const rawEmail = (document.getElementById(ids.emailId)?.value || "").trim().toLowerCase();
+  const phone10 = normalizeIndianPhone(rawPhone);
+
+  if (!phone10) {
+    showToast("Enter a valid 10-digit Indian mobile number (starting with 6, 7, 8, or 9).");
+    document.getElementById(ids.phoneId)?.focus();
+    return;
+  }
+
+  if (isResend && Date.now() < st.resendUntil) return;
+
+  const sendBtn = document.getElementById(ids.sendBtnId);
+  const resendBtn = document.getElementById(ids.resendBtnId);
+  if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = "Checking..."; }
+  if (resendBtn) { resendBtn.disabled = true; resendBtn.textContent = "Sending..."; }
+
+  // 1. Check duplicate email / mobile BEFORE consuming a free Firebase SMS credit
+  if (isCloudConfigured()) {
+    const avail = await apiRequest("/customers/check-availability", "POST", { email: rawEmail, phone: phone10 });
+    if (avail?._status === 409) {
+      showToast(avail._error || "This mobile number or email is already registered. Please Sign In.");
+      if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = "Send OTP"; }
+      if (ctx === "account") switchAuthTab("login");
+      else switchCartAuthMode("login");
+      return;
+    }
+  } else {
+    const dupPhone = state.customers.some(c => normalizeIndianPhone(c.phone) === phone10);
+    if (dupPhone) {
+      showToast("This mobile number is already registered. Please Sign In.");
+      if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = "Send OTP"; }
+      return;
+    }
+  }
+
+  // 2. Setup Preview Mode (only while FIREBASE_CONFIG still has placeholder keys)
+  if (!isFirebaseConfigured()) {
+    st.phone = phone10;
+    st.otpSent = true;
+    st.verified = false;
+    st.previewCode = String(Math.floor(100000 + Math.random() * 900000));
+    syncOtpUI(ctx);
+    startOtpResendTimer(ctx, 45);
+    document.getElementById(ids.codeId)?.focus();
+    showToast(`Setup Preview OTP for +91 ${phone10}: ${st.previewCode}`);
+    return;
+  }
+
+  // 3. Live Firebase Phone Auth SMS OTP
+  try {
+    if (sendBtn) sendBtn.textContent = "Sending SMS...";
+    const auth = await ensureFirebaseAuthLoaded();
+    const verifier = getFreshRecaptchaVerifier();
+    const confirmation = await auth.signInWithPhoneNumber(`+91${phone10}`, verifier);
+    st.phone = phone10;
+    st.otpSent = true;
+    st.verified = false;
+    st.confirmationResult = confirmation;
+    syncOtpUI(ctx);
+    startOtpResendTimer(ctx, 60);
+    document.getElementById(ids.codeId)?.focus();
+    showToast(`6-digit SMS OTP sent to +91 ${phone10} 📲`);
+  } catch (err) {
+    console.error("Firebase Phone Auth Error:", err);
+    const code = err?.code || "";
+    if (code === "auth/too-many-requests") showToast("Too many OTP attempts. Please wait a few minutes.");
+    else if (code === "auth/invalid-phone-number") showToast("Invalid Indian mobile number. Please check digits.");
+    else if (code === "auth/quota-exceeded") showToast("Daily SMS limit reached. Please try again later or WhatsApp 7977990075.");
+    else if (code === "auth/unauthorized-domain") showToast("Add your GitHub domain in Firebase Auth → Settings → Authorized domains.");
+    else showToast(err?.message || "Could not send OTP right now. Please try again.");
+    if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = "Send OTP"; }
+    if (resendBtn) { resendBtn.disabled = false; resendBtn.textContent = "Resend OTP"; }
+  }
+}
+
+async function verifySignupOtp(ctx) {
+  const st = otpState[ctx];
+  const ids = getOtpElementIds(ctx);
+  const code = (document.getElementById(ids.codeId)?.value || "").replace(/\D/g, "");
+  if (code.length !== 6) {
+    showToast("Please enter the 6-digit OTP.");
+    document.getElementById(ids.codeId)?.focus();
+    return;
+  }
+
+  const verifyBtn = document.getElementById(ids.verifyBtnId);
+  if (verifyBtn) { verifyBtn.disabled = true; verifyBtn.textContent = "Verifying..."; }
+
+  // Preview mode check (only before Firebase keys are configured)
+  if (!isFirebaseConfigured()) {
+    if (code === st.previewCode) {
+      st.verified = true;
+      st.otpSent = false;
+      st.idToken = "";
+      if (st.timerId) clearInterval(st.timerId);
+      syncOtpUI(ctx);
+      showToast(`+91 ${st.phone} verified! Tap Create Account to finish.`);
+    } else {
+      showToast("Incorrect OTP code. Please try again.");
+      if (verifyBtn) { verifyBtn.disabled = false; verifyBtn.textContent = "Verify OTP"; }
+    }
+    return;
+  }
+
+  // Live Firebase OTP Confirmation
+  try {
+    if (!st.confirmationResult) {
+      showToast("OTP session expired. Please tap Resend OTP.");
+      if (verifyBtn) { verifyBtn.disabled = false; verifyBtn.textContent = "Verify OTP"; }
+      return;
+    }
+    const cred = await st.confirmationResult.confirm(code);
+    const idToken = await cred.user.getIdToken();
+    try { await window.firebase.auth().signOut(); } catch {}
+
+    st.verified = true;
+    st.otpSent = false;
+    st.idToken = idToken;
+    st.confirmationResult = null;
+    if (st.timerId) clearInterval(st.timerId);
+    syncOtpUI(ctx);
+    showToast(`Mobile +91 ${st.phone} verified ✓ Tap Create Account to complete.`);
+  } catch (err) {
+    console.error("Firebase OTP Verify Error:", err);
+    const c = err?.code || "";
+    if (c === "auth/invalid-verification-code") showToast("Incorrect 6-digit OTP. Please check your SMS.");
+    else if (c === "auth/code-expired") showToast("OTP expired. Tap Resend OTP for a new code.");
+    else showToast("Verification failed. Please try again.");
+    if (verifyBtn) { verifyBtn.disabled = false; verifyBtn.textContent = "Verify OTP"; }
+  }
+}
+
+/* =====================================================================
    PRIVATE PER-ACCOUNT WISHLIST, SHOPPING BAG & AUTH-GATED CHECKOUT
 ===================================================================== */
 function toggleWishlist(id) {
@@ -1612,10 +1965,29 @@ async function handleCartInlineLogin(e) {
 async function handleCartInlineRegister(e) {
   e.preventDefault();
   const email = document.getElementById("cartRegEmail").value.trim().toLowerCase();
+  const phone10 = normalizeIndianPhone(document.getElementById("cartRegPhone").value);
+  if (!phone10) {
+    showToast("Please enter a valid 10-digit Indian mobile number.");
+    document.getElementById("cartRegPhone")?.focus();
+    return;
+  }
+  const otp = otpState.cart;
+  if (!otp.verified || otp.phone !== phone10) {
+    if (!otp.otpSent) {
+      await sendSignupOtp("cart");
+    } else {
+      showToast("Please enter and verify the 6-digit SMS OTP first.");
+      document.getElementById("cartOtpCode")?.focus();
+    }
+    return;
+  }
+
   const user = {
     name: document.getElementById("cartRegName").value.trim(),
     email,
-    phone: document.getElementById("cartRegPhone").value.trim(),
+    phone: phone10,
+    phoneVerified: true,
+    firebaseIdToken: otp.idToken,
     address: document.getElementById("cartRegAddress").value.trim(),
     password: document.getElementById("cartRegPass").value,
     joined: new Date().toLocaleDateString("en-IN"),
@@ -1624,24 +1996,30 @@ async function handleCartInlineRegister(e) {
   };
   const cloudRes = await apiRequest("/customers/register", "POST", user);
   if (cloudRes?._status === 409) {
-    showToast("Email already registered. Switching to Sign In.");
+    showToast(cloudRes._error || "Account already registered. Switching to Sign In.");
     switchCartAuthMode("login");
     return;
   }
-  if (!cloudRes && state.customers.some(c => c.email === email)) {
-    showToast("Account already exists. Switching to Sign In.");
+  if (cloudRes?._error) {
+    showToast(cloudRes._error);
+    return;
+  }
+  if (!cloudRes && state.customers.some(c => c.email === email || normalizeIndianPhone(c.phone) === phone10)) {
+    showToast("Email or mobile already registered. Switching to Sign In.");
     switchCartAuthMode("login");
     return;
   }
 
-  state.customers.unshift(user);
-  state.activeUser = user;
+  const savedUser = cloudRes?.user || { ...user, firebaseIdToken: undefined };
+  state.customers.unshift(savedUser);
+  state.activeUser = savedUser;
   saveLS(STORAGE_KEYS.CUSTOMERS, state.customers);
-  saveLS(STORAGE_KEYS.USER, user);
+  saveLS(STORAGE_KEYS.USER, savedUser);
+  resetSignupOtp("cart", false);
   state.cartAuthPromptOpen = false;
-  await activateCustomerBagOnSignIn(user, cloudRes?.cart, cloudRes?.wishlist);
+  await activateCustomerBagOnSignIn(savedUser, cloudRes?.cart, cloudRes?.wishlist);
   renderSiteHeader();
-  showToast(`Account created! Welcome, ${user.name}.`);
+  showToast(`Account verified & created! Welcome, ${savedUser.name}.`);
   renderCart();
   if (state.currentPage === "account") renderAccountView();
 }
@@ -1730,10 +2108,31 @@ function renderCart() {
               : `<form onsubmit="handleCartInlineRegister(event)">
                    <div class="form-group"><input class="input-field" id="cartRegName" required placeholder="Full Name *" /></div>
                    <div class="form-group"><input class="input-field" type="email" id="cartRegEmail" required placeholder="Email Address *" /></div>
-                   <div class="form-group"><input class="input-field" id="cartRegPhone" required placeholder="10-Digit Mobile / WhatsApp *" /></div>
+                   <div class="form-group">
+                     <div class="phone-otp-row">
+                       <span class="phone-prefix">+91</span>
+                       <input class="input-field" id="cartRegPhone" type="tel" inputmode="numeric" maxlength="10" required placeholder="10-Digit Mobile *" oninput="onSignupPhoneInput('cart', this.value)" />
+                       <button type="button" class="btn btn-outline btn-sm otp-send-btn" id="cartSendOtpBtn" onclick="sendSignupOtp('cart')">Send OTP</button>
+                     </div>
+                     <div id="cartOtpStatus"></div>
+                     <div id="cartOtpBox" class="otp-verify-box" style="display:none;">
+                       <div class="otp-verify-head">
+                         <span>SMS OTP for <strong id="cartOtpTarget"></strong></span>
+                         <button type="button" class="otp-link-btn" onclick="resetSignupOtp('cart')">Change</button>
+                       </div>
+                       <div class="otp-input-row">
+                         <input class="input-field otp-code-input" id="cartOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="• • • • • •" />
+                         <button type="button" class="btn btn-gold btn-sm" id="cartVerifyOtpBtn" onclick="verifySignupOtp('cart')">Verify</button>
+                       </div>
+                       <div class="otp-verify-foot">
+                         <span id="cartOtpTimerText" style="color:var(--muted);">One-time check only.</span>
+                         <button type="button" class="otp-link-btn" id="cartResendOtpBtn" onclick="sendSignupOtp('cart', true)" disabled>Resend OTP</button>
+                       </div>
+                     </div>
+                   </div>
                    <div class="form-group"><input class="input-field" id="cartRegAddress" placeholder="Delivery Address (Akola / City)" /></div>
                    <div class="form-group"><input class="input-field" type="password" id="cartRegPass" required minlength="6" placeholder="Create Password (min 6 chars) *" /></div>
-                   <button type="submit" class="btn btn-gold btn-sm" style="width:100%;">Create Account & Checkout</button>
+                   <button type="submit" class="btn btn-gold btn-sm" id="cartCreateSubmitBtn" style="width:100%;">Verify Mobile OTP & Checkout</button>
                  </form>`}
           </div>`
         : `<div class="policy-alert" style="font-size:0.82rem; margin-top:0.9rem;">
@@ -1778,6 +2177,9 @@ function renderCart() {
       ? `<button class="btn btn-gold" style="width:100%;" onclick="document.getElementById('checkoutForm').requestSubmit()">Place Order</button>`
       : `<button class="btn btn-gold" style="width:100%;" onclick="proceedToBuyFromCart()">Proceed to Buy →</button>`}
   `;
+  if (!state.activeUser && state.cartAuthPromptOpen && state.cartAuthMode === "register") {
+    syncOtpUI("cart");
+  }
 }
 
 async function placeOrder(e) {
@@ -1872,14 +2274,35 @@ function switchAuthTab(tab) {
   const rf = document.getElementById("registerForm");
   if (lf) lf.style.display = tab === "login" ? "block" : "none";
   if (rf) rf.style.display = tab === "register" ? "block" : "none";
+  if (tab === "register") syncOtpUI("account");
 }
 
 async function handleCustomerRegister(e) {
   e.preventDefault();
   const email = document.getElementById("regEmail").value.trim().toLowerCase();
+  const phone10 = normalizeIndianPhone(document.getElementById("regPhone").value);
+  if (!phone10) {
+    showToast("Please enter a valid 10-digit Indian mobile number.");
+    document.getElementById("regPhone")?.focus();
+    return;
+  }
+  const otp = otpState.account;
+  if (!otp.verified || otp.phone !== phone10) {
+    if (!otp.otpSent) {
+      await sendSignupOtp("account");
+    } else {
+      showToast("Please enter and verify the 6-digit SMS OTP first.");
+      document.getElementById("accountOtpCode")?.focus();
+    }
+    return;
+  }
+
   const user = {
     name: document.getElementById("regName").value.trim(),
-    email, phone: document.getElementById("regPhone").value.trim(),
+    email,
+    phone: phone10,
+    phoneVerified: true,
+    firebaseIdToken: otp.idToken,
     address: document.getElementById("regAddress").value.trim(),
     password: document.getElementById("regPass").value,
     joined: new Date().toLocaleDateString("en-IN"),
@@ -1887,16 +2310,30 @@ async function handleCustomerRegister(e) {
     wishlist: state.wishlist
   };
   const cloudRes = await apiRequest("/customers/register", "POST", user);
-  if (cloudRes?._status === 409) { showToast("Email already registered. Please Sign In."); switchAuthTab("login"); return; }
-  if (!cloudRes && state.customers.some(c => c.email === email)) { showToast("Account already exists. Please Sign In."); switchAuthTab("login"); return; }
+  if (cloudRes?._status === 409) {
+    showToast(cloudRes._error || "Email or mobile already registered. Please Sign In.");
+    switchAuthTab("login");
+    return;
+  }
+  if (cloudRes?._error) {
+    showToast(cloudRes._error);
+    return;
+  }
+  if (!cloudRes && state.customers.some(c => c.email === email || normalizeIndianPhone(c.phone) === phone10)) {
+    showToast("Email or mobile already registered. Please Sign In.");
+    switchAuthTab("login");
+    return;
+  }
 
-  state.customers.unshift(user);
-  state.activeUser = user;
+  const savedUser = cloudRes?.user || { ...user, firebaseIdToken: undefined };
+  state.customers.unshift(savedUser);
+  state.activeUser = savedUser;
   saveLS(STORAGE_KEYS.CUSTOMERS, state.customers);
-  saveLS(STORAGE_KEYS.USER, user);
-  await activateCustomerBagOnSignIn(user, cloudRes?.cart, cloudRes?.wishlist);
+  saveLS(STORAGE_KEYS.USER, savedUser);
+  resetSignupOtp("account", false);
+  await activateCustomerBagOnSignIn(savedUser, cloudRes?.cart, cloudRes?.wishlist);
   renderSiteHeader();
-  showToast(`Welcome to Divine Ray, ${user.name}!`);
+  showToast(`Mobile verified & account created! Welcome, ${savedUser.name}.`);
   renderAccountView();
 }
 
@@ -1977,7 +2414,9 @@ function renderAccountView() {
   authView.style.display = "none";
   dashView.style.display = "block";
   document.getElementById("custWelcomeName").textContent = state.activeUser.name;
-  document.getElementById("custWelcomeMeta").textContent = `${state.activeUser.email} • ${state.activeUser.phone}`;
+  document.getElementById("custWelcomeMeta").innerHTML = `${escapeHTML(state.activeUser.email)} • +91 ${escapeHTML(state.activeUser.phone)} ${
+    state.activeUser.phoneVerified ? `<span class="verified-phone-pill" style="margin-top:0; margin-left:0.35rem;">✓ Verified</span>` : ""
+  }`;
   document.getElementById("profName").value = state.activeUser.name;
   document.getElementById("profPhone").value = state.activeUser.phone;
   document.getElementById("profAddress").value = state.activeUser.address || "";
@@ -2540,7 +2979,13 @@ function renderAdminCustomers() {
         ${state.customers.map(c => `
           <tr>
             <td><strong style="color:#fff;">${escapeHTML(c.name)}</strong></td>
-            <td>${escapeHTML(c.email)}</td><td>${escapeHTML(c.phone)}</td>
+            <td>${escapeHTML(c.email)}</td>
+            <td>
+              ${escapeHTML(c.phone)}
+              ${c.phoneVerified
+                ? `<br><span class="verified-phone-pill" style="margin-top:0.2rem; padding:0.12rem 0.5rem; font-size:0.64rem;">✓ OTP Verified</span>`
+                : `<br><span class="unverified-phone-pill" style="margin-top:0.2rem;">Legacy</span>`}
+            </td>
             <td>${escapeHTML(c.address || "-")}</td><td>${escapeHTML(c.joined || "-")}</td>
           </tr>`).join("")}
       </tbody>

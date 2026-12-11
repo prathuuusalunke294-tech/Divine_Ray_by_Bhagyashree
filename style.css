@@ -1822,3 +1822,118 @@ footer a:hover { color: var(--gold-light); }
   border-color: var(--gold);
   background: rgba(212, 175, 90, 0.12);
 }
+
+
+/* =====================================================================
+   FIREBASE ONE-TIME MOBILE OTP VERIFICATION UI
+===================================================================== */
+.phone-otp-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.45rem;
+}
+.phone-prefix {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.72rem;
+  border-radius: 12px;
+  background: rgba(212, 175, 90, 0.12);
+  border: 1px solid rgba(243, 220, 159, 0.28);
+  color: var(--gold-light);
+  font-size: 0.84rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.otp-send-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 0 0.9rem !important;
+}
+.otp-verify-box {
+  margin-top: 0.65rem;
+  padding: 0.9rem;
+  border-radius: 14px;
+  background: rgba(12, 8, 10, 0.76);
+  border: 1px solid rgba(212, 175, 90, 0.4);
+  display: grid;
+  gap: 0.65rem;
+}
+.otp-verify-head,
+.otp-verify-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.76rem;
+  color: var(--text-soft);
+}
+.otp-verify-head strong { color: var(--gold-light); }
+.otp-input-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+.otp-code-input {
+  letter-spacing: 0.32em;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1rem !important;
+  color: var(--gold-light) !important;
+}
+.otp-link-btn {
+  background: none;
+  border: none;
+  color: var(--gold-light);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+.otp-link-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+.verified-phone-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+  padding: 0.26rem 0.72rem;
+  border-radius: 999px;
+  background: rgba(45, 198, 121, 0.14);
+  border: 1px solid rgba(45, 198, 121, 0.4);
+  color: #9CF2C4;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.unverified-phone-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: var(--muted);
+  font-size: 0.66rem;
+  font-weight: 600;
+}
+.otp-setup-notice {
+  margin-top: 0.45rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(255, 193, 7, 0.12);
+  border: 1px solid rgba(255, 193, 7, 0.35);
+  color: #FFE082;
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+@media (max-width: 480px) {
+  .phone-otp-row { flex-wrap: wrap; }
+  .phone-otp-row .input-field { flex: 1; min-width: 140px; }
+  .otp-send-btn { width: 100%; height: 38px; }
+}

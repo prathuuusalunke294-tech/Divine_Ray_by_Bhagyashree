@@ -26,21 +26,58 @@
             <button class="tab-btn active" id="tabLoginBtn" onclick="switchAuthTab('login')">Customer Sign In</button>
             <button class="tab-btn" id="tabRegBtn" onclick="switchAuthTab('register')">Create Account</button>
           </div>
+
           <form id="loginForm" onsubmit="handleCustomerLogin(event)">
             <div class="form-group"><label class="form-label" for="loginEmail">Email Address</label><input class="input-field" type="email" id="loginEmail" required placeholder="customer@example.com" /></div>
             <div class="form-group"><label class="form-label" for="loginPass">Password</label><input class="input-field" type="password" id="loginPass" required placeholder="Enter your password" /></div>
             <button type="submit" class="btn btn-primary" style="width:100%; margin-bottom:0.75rem;">Sign In</button>
             <button type="button" class="btn btn-outline" style="width:100%;" onclick="demoCustomerLogin()">1-Click Demo Customer Login</button>
           </form>
+
           <form id="registerForm" style="display:none;" onsubmit="handleCustomerRegister(event)">
-            <div class="form-group"><label class="form-label" for="regName">Full Name *</label><input class="input-field" id="regName" required placeholder="e.g., Sneha Deshmukh" /></div>
-            <div class="form-row">
-              <div class="form-group"><label class="form-label" for="regEmail">Email *</label><input class="input-field" type="email" id="regEmail" required placeholder="you@example.com" /></div>
-              <div class="form-group"><label class="form-label" for="regPhone">Mobile Number *</label><input class="input-field" id="regPhone" required placeholder="10-digit mobile" /></div>
+            <div class="form-group">
+              <label class="form-label" for="regName">Full Name *</label>
+              <input class="input-field" id="regName" required placeholder="e.g., Sneha Deshmukh" />
             </div>
-            <div class="form-group"><label class="form-label" for="regAddress">Delivery Address (City / Pin)</label><input class="input-field" id="regAddress" placeholder="Street, Area, Akola / City" /></div>
-            <div class="form-group"><label class="form-label" for="regPass">Create Password *</label><input class="input-field" type="password" id="regPass" required minlength="6" placeholder="Minimum 6 characters" /></div>
-            <button type="submit" class="btn btn-primary" style="width:100%;">Create Divine Ray Account</button>
+            <div class="form-group">
+              <label class="form-label" for="regEmail">Email Address *</label>
+              <input class="input-field" type="email" id="regEmail" required placeholder="you@example.com" />
+            </div>
+
+            <!-- One-Time Mobile OTP Verification Block -->
+            <div class="form-group">
+              <label class="form-label" for="regPhone">Mobile Number (One-Time OTP Verification) *</label>
+              <div class="phone-otp-row">
+                <span class="phone-prefix">+91</span>
+                <input class="input-field" id="regPhone" type="tel" inputmode="numeric" maxlength="10" required placeholder="10-digit mobile" oninput="onSignupPhoneInput('account', this.value)" />
+                <button type="button" class="btn btn-outline btn-sm otp-send-btn" id="accountSendOtpBtn" onclick="sendSignupOtp('account')">Send OTP</button>
+              </div>
+              <div id="accountOtpStatus"></div>
+              <div id="accountOtpBox" class="otp-verify-box" style="display:none;">
+                <div class="otp-verify-head">
+                  <span>Enter 6-Digit SMS OTP sent to <strong id="accountOtpTarget"></strong></span>
+                  <button type="button" class="otp-link-btn" onclick="resetSignupOtp('account')">Change Number</button>
+                </div>
+                <div class="otp-input-row">
+                  <input class="input-field otp-code-input" id="accountOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="• • • • • •" />
+                  <button type="button" class="btn btn-gold btn-sm" id="accountVerifyOtpBtn" onclick="verifySignupOtp('account')">Verify OTP</button>
+                </div>
+                <div class="otp-verify-foot">
+                  <span id="accountOtpTimerText" style="color:var(--muted);">One-time check only (never asked again on login).</span>
+                  <button type="button" class="otp-link-btn" id="accountResendOtpBtn" onclick="sendSignupOtp('account', true)" disabled>Resend OTP</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="regAddress">Delivery Address (City / Pin)</label>
+              <input class="input-field" id="regAddress" placeholder="Street, Area, Akola / City" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="regPass">Create Password *</label>
+              <input class="input-field" type="password" id="regPass" required minlength="6" placeholder="Minimum 6 characters" />
+            </div>
+            <button type="submit" class="btn btn-primary" id="accountCreateSubmitBtn" style="width:100%;">Verify Mobile OTP & Create Account</button>
           </form>
         </div>
 
@@ -48,6 +85,7 @@
           <span class="eyebrow" style="color:var(--gold-light);">Member Privileges</span>
           <h2 style="font-family:var(--font-serif); font-size:1.95rem; color:#fff; margin-bottom:0.8rem;">Effortless Couture Shopping</h2>
           <ul style="padding-left:1.2rem; display:grid; gap:0.75rem; color:var(--text-soft); font-size:0.92rem;">
+            <li><strong>One-Time Mobile Verification:</strong> Verify your mobile once during signup for reliable WhatsApp order & courier updates—never asked again on future sign-ins.</li>
             <li>Real-time order tracking synced directly with the Divine Ray Boutique Desk.</li>
             <li>Instant downloadable Branded PDF Invoice & Atelier Fabric Care Card for every order.</li>
             <li>Save favourite creations to your personal Wishlist across visits.</li>
@@ -82,7 +120,7 @@
             <h3 style="font-family:var(--font-serif); font-size:1.6rem; color:#fff; margin-bottom:1rem;">Update Contact & Address</h3>
             <form onsubmit="saveCustomerProfile(event)">
               <div class="form-group"><label class="form-label" for="profName">Full Name</label><input class="input-field" id="profName" required /></div>
-              <div class="form-group"><label class="form-label" for="profPhone">Phone</label><input class="input-field" id="profPhone" required /></div>
+              <div class="form-group"><label class="form-label" for="profPhone">Verified Phone</label><input class="input-field" id="profPhone" required /></div>
               <div class="form-group"><label class="form-label" for="profAddress">Default Delivery Address</label><textarea class="textarea-field" id="profAddress" rows="2"></textarea></div>
               <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
             </form>
