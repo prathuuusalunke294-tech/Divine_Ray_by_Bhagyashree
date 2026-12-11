@@ -19,10 +19,12 @@ const isCloudConfigured = () => API_CONFIG.USE_BACKEND && !API_CONFIG.BASE_URL.i
 ===================================================================== */
 const FIREBASE_CONFIG = {
   ENABLED: true,
-  apiKey: "YOUR_FIREBASE_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  appId: "YOUR_FIREBASE_APP_ID"
+  apiKey: "AIzaSyCJYNKXBTBg6tAtCBJS0nUHjixBg_ZJvQg",
+  authDomain: "divine-ray-by-bhagyashree.firebaseapp.com",
+  projectId: "divine-ray-by-bhagyashree",
+  storageBucket: "divine-ray-by-bhagyashree.firebasestorage.app",
+  messagingSenderId: "116940873092",
+  appId: "1:116940873092:web:29070289a7baa2763f91d1"
 };
 
 const isFirebaseConfigured = () =>
@@ -1570,6 +1572,8 @@ async function ensureFirebaseAuthLoaded() {
           apiKey: FIREBASE_CONFIG.apiKey,
           authDomain: FIREBASE_CONFIG.authDomain,
           projectId: FIREBASE_CONFIG.projectId,
+          storageBucket: FIREBASE_CONFIG.storageBucket,
+          messagingSenderId: FIREBASE_CONFIG.messagingSenderId,
           appId: FIREBASE_CONFIG.appId
         });
       }
