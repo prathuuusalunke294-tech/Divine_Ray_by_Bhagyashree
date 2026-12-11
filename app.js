@@ -203,6 +203,110 @@ function productUrl(id) {
 /* =====================================================================
    SHARED CHROME INJECTION (HEADER, FOOTER, DRAWERS, MODALS, CTAs)
 ===================================================================== */
+function getCustomerFirstName(user = state.activeUser) {
+  const full = (user?.name || "").trim();
+  if (!full) return "";
+  return full.split(/\s+/)[0];
+}
+
+function renderSiteHeader() {
+  const headerSlot = document.getElementById("siteHeader");
+  if (!headerSlot) return;
+
+  const page = state.currentPage;
+  const isAdminPage = page === "admin";
+  const user = state.activeUser;
+  const firstName = getCustomerFirstName(user);
+  const initials = (user?.name || "G").trim().split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+
+  const customerNavItems = [
+    { id: "home", href: "index.html", label: "Home" },
+    { id: "shop", href: "shop.html", label: "Collection" },
+    { id: "services", href: "services.html", label: "Services" },
+    { id: "about", href: "about.html", label: "About" },
+    { id: "contact", href: "contact.html", label: "Contact" }
+  ];
+
+  // Top bar right-hand CTA beside Instagram (Customer-first: Sign In / Create Account or Hello Name)
+  const topBarRightCta = isAdminPage
+    ? `<a class="top-bar-auth" href="index.html">View Storefront ↗</a>`
+    : (user
+        ? `<a class="top-bar-auth" href="account.html">✦ Hello ${escapeHTML(firstName)}</a>`
+        : `<a class="top-bar-auth" href="account.html#register">Sign In / Create Account</a>`);
+
+  // Desktop nav account item + sign out
+  const desktopAccountHtml = user
+    ? `<a class="nav-link ${page === "account" ? "active" : ""}" href="account.html">Hello ${escapeHTML(firstName)}</a>
+       <button type="button" class="nav-signout-btn" onclick="logoutCustomer()">Sign Out</button>`
+    : `<a class="nav-link ${page === "account" ? "active" : ""}" href="account.html">Sign In</a>`;
+
+  // Mobile menu top account card (personalized greeting + Sign Out OR Sign In / Create Account)
+  const mobileAccountHeader = user
+    ? `<div class="mobile-user-card">
+         <a class="mobile-user-info" href="account.html">
+           <span class="mobile-user-avatar">${escapeHTML(initials)}</span>
+           <div style="min-width:0;">
+             <div class="mobile-user-greeting">Hello ${escapeHTML(firstName)}</div>
+             <span class="mobile-user-sub">My Account & Orders →</span>
+           </div>
+         </a>
+         <button type="button" class="btn btn-ghost btn-sm" style="padding:0.42rem 0.85rem; flex-shrink:0;" onclick="logoutCustomer()">Sign Out</button>
+       </div>`
+    : `<div class="mobile-auth-cta">
+         <a class="btn btn-outline btn-sm" href="account.html">Sign In</a>
+         <a class="btn btn-gold btn-sm" href="account.html#register">Create Account</a>
+       </div>`;
+
+  headerSlot.innerHTML = `
+    <div class="top-bar">
+      <div>Jawahar Nagar Square, Akola • Luxury Women's Boutique</div>
+      <div class="top-bar-center">${isAdminPage ? "✦ Executive Admin Workspace ✦" : "✦ Strict Policy: No Return, No Exchange ✦"}</div>
+      <div class="top-bar-links">
+        <a href="tel:+917977990075">📞 7977990075</a>
+        <a href="https://www.instagram.com/divineray_by_bhagyashree?fqnt=YjhteHRwbnp4YWhx" target="_blank" rel="noopener">Instagram ↗</a>
+        ${topBarRightCta}
+      </div>
+    </div>
+    <header>
+      <div class="nav-wrap">
+        <a class="brand" href="index.html" aria-label="Divine Ray Home">
+          <div class="brand-monogram">
+            <img src="logo.png" alt="Divine Ray Logo" />
+          </div>
+          <div class="brand-text">
+            <span class="brand-title">DIVINE RAY</span>
+            <span class="brand-sub">${isAdminPage ? "Admin Desk" : "by Bhagyashree"}</span>
+          </div>
+        </a>
+
+        <nav class="nav-links" aria-label="Main Navigation">
+          ${customerNavItems.map(n => `<a class="nav-link ${(page === n.id || (page === "product" && n.id === "shop")) ? "active" : ""}" href="${n.href}">${n.label}</a>`).join("")}
+          ${desktopAccountHtml}
+          ${isAdminPage ? `<a class="nav-link active" href="admin.html">Admin Desk</a>` : ""}
+        </nav>
+
+        <div class="nav-actions">
+          <button class="icon-btn" onclick="openA11yModal()" title="Accessibility Tools" aria-label="Accessibility Tools">♿</button>
+          <a class="icon-btn" href="account.html#wishlist" title="Wishlist" aria-label="Wishlist">♡ <span class="badge" id="wishCount">0</span></a>
+          <button class="icon-btn" onclick="openCart()" title="Shopping Bag" aria-label="Shopping Bag">🛍 <span class="badge" id="cartCount">0</span></button>
+          <button class="icon-btn mobile-menu-btn" onclick="toggleMobileMenu()" aria-label="Toggle Menu">☰</button>
+        </div>
+      </div>
+
+      <div class="mobile-nav" id="mobileNav">
+        ${mobileAccountHeader}
+        ${customerNavItems.map(n => `<a class="nav-link ${(page === n.id || (page === "product" && n.id === "shop")) ? "active" : ""}" href="${n.href}">${n.label}</a>`).join("")}
+        ${user ? `<a class="nav-link ${page === "account" ? "active" : ""}" href="account.html">My Account & Orders</a>` : ""}
+        <div class="mobile-staff-divider">
+          <span class="mobile-staff-label">Boutique Staff Only</span>
+          <a class="mobile-staff-link ${isAdminPage ? "active" : ""}" href="admin.html">🔒 Admin Desk</a>
+        </div>
+      </div>
+    </header>
+  `;
+  updateHeaderBadges();
+}
+
 function injectGlobalShell() {
   const page = state.currentPage;
   const isAdminPage = page === "admin";
@@ -216,59 +320,7 @@ function injectGlobalShell() {
     `);
   }
 
-  const headerSlot = document.getElementById("siteHeader");
-  if (headerSlot) {
-    const navItems = [
-      { id: "home", href: "index.html", label: "Home" },
-      { id: "shop", href: "shop.html", label: "Collection" },
-      { id: "services", href: "services.html", label: "Services" },
-      { id: "about", href: "about.html", label: "About" },
-      { id: "contact", href: "contact.html", label: "Contact" },
-      { id: "account", href: "account.html", label: "Account" }
-    ];
-
-    headerSlot.innerHTML = `
-      <div class="top-bar">
-        <div>Jawahar Nagar Square, Akola • Luxury Women's Boutique</div>
-        <div class="top-bar-center">${isAdminPage ? "✦ Executive Admin Workspace ✦" : "✦ Strict Policy: No Return, No Exchange ✦"}</div>
-        <div class="top-bar-links">
-          <a href="tel:+917977990075">📞 7977990075</a>
-          <a href="https://www.instagram.com/divineray_by_bhagyashree?fqnt=YjhteHRwbnp4YWhx" target="_blank" rel="noopener">Instagram ↗</a>
-          ${isAdminPage ? `<a href="index.html">View Storefront ↗</a>` : `<a href="admin.html">Admin</a>`}
-        </div>
-      </div>
-      <header>
-        <div class="nav-wrap">
-          <a class="brand" href="index.html" aria-label="Divine Ray Home">
-            <div class="brand-monogram">
-              <img src="logo.png" alt="Divine Ray Logo" />
-            </div>
-            <div class="brand-text">
-              <span class="brand-title">DIVINE RAY</span>
-              <span class="brand-sub">${isAdminPage ? "Admin Desk" : "by Bhagyashree"}</span>
-            </div>
-          </a>
-
-          <nav class="nav-links" aria-label="Main Navigation">
-            ${navItems.map(n => `<a class="nav-link ${(page === n.id || (page === "product" && n.id === "shop")) ? "active" : ""}" href="${n.href}">${n.label}</a>`).join("")}
-            ${isAdminPage ? `<a class="nav-link active" href="admin.html">Admin Desk</a>` : ""}
-          </nav>
-
-          <div class="nav-actions">
-            <button class="icon-btn" onclick="openA11yModal()" title="Accessibility Tools" aria-label="Accessibility Tools">♿</button>
-            <a class="icon-btn" href="account.html#wishlist" title="Wishlist" aria-label="Wishlist">♡ <span class="badge" id="wishCount">0</span></a>
-            <button class="icon-btn" onclick="openCart()" title="Shopping Bag" aria-label="Shopping Bag">🛍 <span class="badge" id="cartCount">0</span></button>
-            <button class="icon-btn mobile-menu-btn" onclick="toggleMobileMenu()" aria-label="Toggle Menu">☰</button>
-          </div>
-        </div>
-
-        <div class="mobile-nav" id="mobileNav">
-          ${navItems.map(n => `<a class="nav-link ${(page === n.id || (page === "product" && n.id === "shop")) ? "active" : ""}" href="${n.href}">${n.label}</a>`).join("")}
-          <a class="nav-link ${isAdminPage ? "active" : ""}" href="admin.html">Admin Desk</a>
-        </div>
-      </header>
-    `;
-  }
+  renderSiteHeader();
 
   const footerSlot = document.getElementById("siteFooter");
   if (footerSlot) {
@@ -1551,6 +1603,7 @@ async function handleCartInlineLogin(e) {
   saveLS(STORAGE_KEYS.USER, loggedUser);
   state.cartAuthPromptOpen = false;
   await activateCustomerBagOnSignIn(loggedUser, cloudCart, cloudWish);
+  renderSiteHeader();
   showToast(`Signed in as ${loggedUser.name} — ready to checkout!`);
   renderCart();
   if (state.currentPage === "account") { renderAccountView(); syncCustomerOrders(); }
@@ -1587,6 +1640,7 @@ async function handleCartInlineRegister(e) {
   saveLS(STORAGE_KEYS.USER, user);
   state.cartAuthPromptOpen = false;
   await activateCustomerBagOnSignIn(user, cloudRes?.cart, cloudRes?.wishlist);
+  renderSiteHeader();
   showToast(`Account created! Welcome, ${user.name}.`);
   renderCart();
   if (state.currentPage === "account") renderAccountView();
@@ -1599,6 +1653,7 @@ async function handleCartDemoLogin() {
   saveLS(STORAGE_KEYS.USER, demo);
   state.cartAuthPromptOpen = false;
   await activateCustomerBagOnSignIn(demo);
+  renderSiteHeader();
   showToast(`Signed in as ${demo.name} — checkout unlocked!`);
   renderCart();
   if (state.currentPage === "account") { renderAccountView(); syncCustomerOrders(); }
@@ -1840,6 +1895,7 @@ async function handleCustomerRegister(e) {
   saveLS(STORAGE_KEYS.CUSTOMERS, state.customers);
   saveLS(STORAGE_KEYS.USER, user);
   await activateCustomerBagOnSignIn(user, cloudRes?.cart, cloudRes?.wishlist);
+  renderSiteHeader();
   showToast(`Welcome to Divine Ray, ${user.name}!`);
   renderAccountView();
 }
@@ -1863,6 +1919,7 @@ async function handleCustomerLogin(e) {
   }
   saveLS(STORAGE_KEYS.USER, state.activeUser);
   await activateCustomerBagOnSignIn(state.activeUser, cloudCart, cloudWish);
+  renderSiteHeader();
   showToast(`Signed in as ${state.activeUser.name}`);
   renderAccountView();
   syncCustomerOrders();
@@ -1872,6 +1929,7 @@ async function demoCustomerLogin() {
   state.activeUser = state.customers[0];
   saveLS(STORAGE_KEYS.USER, state.activeUser);
   await activateCustomerBagOnSignIn(state.activeUser);
+  renderSiteHeader();
   showToast(`Demo signed in as ${state.activeUser.name}`);
   renderAccountView();
   syncCustomerOrders();
@@ -1886,7 +1944,7 @@ function logoutCustomer() {
   saveLS(STORAGE_KEYS.USER, null);
   state.cart = loadLS(getScopedCartKey(null), []);
   state.wishlist = loadLS(getScopedWishlistKey(null), []);
-  updateHeaderBadges();
+  renderSiteHeader();
   renderCart();
   if (state.currentPage === "home") renderHome();
   if (state.currentPage === "shop") renderShop();
@@ -1958,6 +2016,7 @@ async function saveCustomerProfile(e) {
   saveLS(STORAGE_KEYS.CUSTOMERS, state.customers);
   saveLS(STORAGE_KEYS.USER, state.activeUser);
   await apiRequest("/customers/profile", "PATCH", state.activeUser);
+  renderSiteHeader();
   showToast("Profile updated!");
   renderAccountView();
 }
@@ -2566,6 +2625,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   if (state.currentPage === "account") {
     renderAccountView();
+    if (location.hash === "#register" && !state.activeUser) switchAuthTab("register");
     if (location.hash === "#wishlist" && state.activeUser) switchCustDashTab("wishlist");
     syncCustomerOrders();
   }
