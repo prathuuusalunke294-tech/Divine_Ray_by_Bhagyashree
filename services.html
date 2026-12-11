@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atelier Services & Live Video Shopping | DIVINE RAY by Bhagyashree</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <meta name="description" content="Book WhatsApp Video Shopping, Bridal Trousseau styling, or a Private Akola Boutique consultation." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+</head>
+<body data-page="services">
+  <div id="siteHeader"></div>
+  <main>
+    <div class="container section">
+      <span class="eyebrow">Bespoke Boutique Concierge</span>
+      <h1 class="section-title">Atelier Services & Styling</h1>
+      <p class="lead" style="margin:0.6rem 0 2.2rem;">Experience personal attention worthy of heirloom craft—whether you visit us at Jawahar Nagar Square, Akola or shop with us live from anywhere in India.</p>
+
+      <div class="grid-3" style="margin-bottom:2.8rem;">
+        <div class="lux-card">
+          <span class="eyebrow">Live Inspection</span>
+          <h3 style="font-family:var(--font-serif); font-size:1.58rem; color:#fff; margin-bottom:0.5rem;">WhatsApp Video Shopping</h3>
+          <p style="font-size:0.9rem; color:var(--text-soft);">Inspect fabric sheen, border zari, and natural daylight shades live with Bhagyashree before confirming your purchase.</p>
+        </div>
+        <div class="lux-card">
+          <span class="eyebrow">Occasion Curation</span>
+          <h3 style="font-family:var(--font-serif); font-size:1.58rem; color:#fff; margin-bottom:0.5rem;">Festive & Bridal Trousseau</h3>
+          <p style="font-size:0.9rem; color:var(--text-soft);">Thoughtfully curated wardrobes for weddings, rituals, festive celebrations, and family gifting tailored to your taste.</p>
+        </div>
+        <div class="lux-card">
+          <span class="eyebrow">Akola Atelier</span>
+          <h3 style="font-family:var(--font-serif); font-size:1.58rem; color:#fff; margin-bottom:0.5rem;">Private Boutique Visit</h3>
+          <p style="font-size:0.9rem; color:var(--text-soft);">Reserve a dedicated consultation at Jawahar Nagar Square, Akola to discover exclusive in-store editions alongside our signature weaves.</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="lux-card">
+          <span class="eyebrow">Reserve Your Session</span>
+          <h2 style="font-family:var(--font-serif); font-size:1.95rem; color:#fff; margin-bottom:1.1rem;">Book a Styling or Video Call</h2>
+          <form id="serviceForm" onsubmit="submitServiceBooking(event)">
+            <div class="form-row">
+              <div class="form-group"><label class="form-label" for="srvName">Full Name *</label><input class="input-field" id="srvName" required placeholder="Your full name" /></div>
+              <div class="form-group"><label class="form-label" for="srvPhone">WhatsApp / Phone *</label><input class="input-field" id="srvPhone" required placeholder="10-digit mobile number" /></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label" for="srvEmail">Email</label><input class="input-field" type="email" id="srvEmail" placeholder="you@example.com" /></div>
+              <div class="form-group">
+                <label class="form-label" for="srvType">Service Type *</label>
+                <select class="select-field" id="srvType" required>
+                  <option value="WhatsApp Video Preview">WhatsApp Video Preview</option>
+                  <option value="Private Akola Boutique Visit">Private Akola Boutique Visit</option>
+                  <option value="Festive & Wedding Trousseau Styling">Festive & Wedding Trousseau Styling</option>
+                  <option value="Family / Bulk Gifting Inquiry">Family / Bulk Gifting Inquiry</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group"><label class="form-label" for="srvDate">Preferred Date *</label><input class="input-field" type="date" id="srvDate" required /></div>
+            <div class="form-group"><label class="form-label" for="srvNotes">Style Preferences / Notes</label><textarea class="textarea-field" id="srvNotes" rows="3" placeholder="Share your preferred fabrics, colours, or upcoming occasion..."></textarea></div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Confirm Appointment Request</button>
+          </form>
+        </div>
+
+        <div class="lux-card-highlight" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <span class="eyebrow" style="color:var(--gold-light);">Direct Boutique Desk</span>
+            <h2 style="font-family:var(--font-serif); font-size:2rem; color:#fff; margin-bottom:0.8rem;">Prefer Instant Assistance?</h2>
+            <p style="margin-bottom:1.4rem; color:var(--text-soft);">Connect directly with our Akola boutique desk for close-up fabric videos, shade comparisons, or personal styling advice.</p>
+            <div style="display:grid; gap:0.85rem; font-size:0.92rem;">
+              <div><strong style="color:var(--gold-light);">Phone / WhatsApp:</strong> +91 79779 90075</div>
+              <div><strong style="color:var(--gold-light);">Email:</strong> Bhagyashree.rane45@gmail.com</div>
+              <div><strong style="color:var(--gold-light);">Boutique Address:</strong> Jawahar Nagar Square, Akola, Maharashtra</div>
+              <div><strong style="color:var(--gold-light);">Store Hours:</strong> Mon – Sun, 11:00 AM – 8:30 PM</div>
+            </div>
+          </div>
+          <div style="margin-top:2rem; display:flex; gap:0.75rem; flex-wrap:wrap;">
+            <a class="btn btn-gold" href="https://wa.me/917977990075?text=Hello%20Divine%20Ray%2C%20I%20would%20like%20to%20book%20a%20styling%20consultation." target="_blank" rel="noopener">Chat on WhatsApp</a>
+            <a class="btn btn-outline" href="tel:+917977990075">Call 7977990075</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <div id="siteFooter"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

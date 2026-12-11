@@ -8,285 +8,30 @@
   <meta name="description" content="Privacy Policy and Data Protection commitments of Divine Ray by Bhagyashree." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg-base: #0C080A;
-      --garnet: #7D2337;
-      --garnet-bright: #A8324B;
-      --gold: #D4AF5A;
-      --gold-light: #F3DC9F;
-      --text: #F9F4EC;
-      --text-soft: rgba(249, 244, 236, 0.8);
-      --muted: rgba(235, 222, 206, 0.6);
-      --glass-card: linear-gradient(145deg, rgba(255, 248, 238, 0.08), rgba(255, 248, 238, 0.02));
-      --glass-border: rgba(243, 220, 159, 0.22);
-      --font-serif: 'Cormorant Garamond', Georgia, serif;
-      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { overflow-x: hidden; scroll-behavior: smooth; }
-    body {
-      font-family: var(--font-sans);
-      background:
-        radial-gradient(circle at 14% 16%, rgba(168, 50, 75, 0.28), transparent 42%),
-        radial-gradient(circle at 86% 24%, rgba(212, 175, 90, 0.14), transparent 38%),
-        linear-gradient(180deg, #0D080A 0%, #140B10 55%, #0A0608 100%);
-      color: var(--text);
-      line-height: 1.72;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-    a { color: var(--gold-light); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-
-    .top-bar {
-      background: rgba(10, 6, 8, 0.88);
-      color: var(--gold-light);
-      font-size: 0.72rem;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      padding: 0.55rem 1.3rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      border-bottom: 1px solid rgba(212, 175, 90, 0.2);
-    }
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      background: rgba(18, 11, 15, 0.82);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
-      border-bottom: 1px solid rgba(243, 220, 159, 0.18);
-    }
-    .nav-wrap {
-      max-width: 1220px;
-      margin: 0 auto;
-      padding: 0.8rem 1.4rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      flex-wrap: wrap;
-    }
-    .brand { display: flex; align-items: center; gap: 0.75rem; text-decoration: none !important; }
-    .brand-monogram {
-      width: 52px;
-      height: 52px;
-      min-width: 52px;
-      border-radius: 50%;
-      overflow: hidden;
-      border: 1.5px solid var(--gold);
-      background: #1B0E14;
-      flex-shrink: 0;
-    }
-    .brand-monogram img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .brand-text { display: flex; flex-direction: column; line-height: 1.08; }
-    .brand-title {
-      font-family: var(--font-serif);
-      font-size: 1.42rem;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      color: #fff;
-    }
-    .brand-sub { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.2em; color: var(--gold); font-weight: 600; }
-
-    .nav-links { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
-    .nav-link {
-      font-size: 0.74rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      color: var(--text-soft);
-      padding: 0.25rem 0;
-      text-decoration: none !important;
-    }
-    .nav-link:hover, .nav-link.active { color: var(--gold-light); border-bottom: 1.5px solid var(--gold); }
-
-    main { flex: 1; padding: 3rem 0 4rem; }
-    .container { max-width: 980px; margin: 0 auto; padding: 0 1.4rem; }
-    .eyebrow {
-      display: inline-block;
-      font-size: 0.72rem;
-      letter-spacing: 0.24em;
-      text-transform: uppercase;
-      color: var(--gold);
-      font-weight: 700;
-      margin-bottom: 0.5rem;
-    }
-    h1 {
-      font-family: var(--font-serif);
-      font-size: clamp(2.1rem, 4.4vw, 3.2rem);
-      font-weight: 600;
-      color: #fff;
-      line-height: 1.12;
-      margin-bottom: 0.65rem;
-    }
-    .subtitle { color: var(--text-soft); font-size: 0.96rem; margin-bottom: 2rem; }
-    .policy-card {
-      background: var(--glass-card);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
-      border: 1px solid var(--glass-border);
-      border-radius: 22px;
-      padding: 2.2rem;
-      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.45);
-    }
-    .policy-card h2 {
-      font-family: var(--font-serif);
-      font-size: 1.65rem;
-      color: var(--gold-light);
-      margin: 1.8rem 0 0.6rem;
-      padding-bottom: 0.35rem;
-      border-bottom: 1px solid rgba(243, 220, 159, 0.16);
-    }
-    .policy-card h2:first-child { margin-top: 0; }
-    .policy-card p { color: var(--text-soft); font-size: 0.94rem; margin-bottom: 0.85rem; }
-    .policy-card ul, .policy-card ol {
-      padding-left: 1.35rem;
-      color: var(--text-soft);
-      font-size: 0.93rem;
-      display: grid;
-      gap: 0.5rem;
-      margin-bottom: 1rem;
-    }
-    .policy-card strong { color: #fff; }
-    .highlight-box {
-      background: rgba(168, 50, 75, 0.18);
-      border: 1px solid rgba(243, 220, 159, 0.35);
-      border-left: 4px solid var(--gold);
-      border-radius: 14px;
-      padding: 1.1rem 1.3rem;
-      margin: 1.2rem 0;
-      font-size: 0.92rem;
-      color: var(--text);
-    }
-    .info-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 1.1rem;
-      margin: 1.2rem 0;
-    }
-    .info-tile {
-      background: rgba(12, 8, 10, 0.52);
-      border: 1px solid rgba(243, 220, 159, 0.22);
-      border-radius: 16px;
-      padding: 1.2rem;
-    }
-    .info-tile h3 {
-      font-family: var(--font-serif);
-      color: var(--gold-light);
-      font-size: 1.3rem;
-      margin-bottom: 0.4rem;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 1rem 0 1.4rem;
-      font-size: 0.88rem;
-    }
-    th, td {
-      padding: 0.78rem 0.9rem;
-      border: 1px solid rgba(243, 220, 159, 0.18);
-      text-align: left;
-    }
-    th { background: rgba(212, 175, 90, 0.12); color: var(--gold-light); text-transform: uppercase; font-size: 0.74rem; letter-spacing: 0.1em; }
-    .btn-row { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.8rem; }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45rem;
-      padding: 0.72rem 1.35rem;
-      border-radius: 999px;
-      font-size: 0.76rem;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      text-decoration: none !important;
-      border: 1px solid rgba(243, 220, 159, 0.4);
-    }
-    .btn-gold { background: linear-gradient(135deg, var(--gold-light), var(--gold)); color: #160C0E; border-color: transparent; }
-    .btn-outline { background: rgba(255, 255, 255, 0.04); color: var(--gold-light); }
-
-    footer {
-      background: rgba(10, 6, 8, 0.9);
-      border-top: 1px solid rgba(243, 220, 159, 0.22);
-      padding: 2rem 0;
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
-    .footer-inner {
-      max-width: 1220px;
-      margin: 0 auto;
-      padding: 0 1.4rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 1rem;
-    }
-    .footer-links { display: flex; flex-wrap: wrap; gap: 1rem; }
-    @media (max-width: 640px) {
-      .policy-card { padding: 1.35rem; }
-      .top-bar { justify-content: center; text-align: center; }
-    }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 </head>
-<body>
-  <div class="top-bar">
-    <div>Divine Ray by Bhagyashree • Jawahar Nagar Square, Akola</div>
-    <div>Phone / WhatsApp: <a href="tel:+917977990075">+91 79779 90075</a> • Email: <a href="mailto:Bhagyashree.rane45@gmail.com">Bhagyashree.rane45@gmail.com</a></div>
-  </div>
-  <header>
-    <div class="nav-wrap">
-      <a class="brand" href="index.html">
-        <div class="brand-monogram"><img src="logo.png" alt="Divine Ray by Bhagyashree Logo" /></div>
-        <div class="brand-text">
-          <span class="brand-title">DIVINE RAY</span>
-          <span class="brand-sub">by Bhagyashree</span>
-        </div>
-      </a>
-      <nav class="nav-links" aria-label="Legal & Site Navigation">
-        <a class="nav-link " href="index.html">Home</a>
-        <a class="nav-link " href="about.html">About Us</a>
-        <a class="nav-link " href="index.html#shop">Collection & Pricing</a>
-        <a class="nav-link " href="terms.html">Terms</a>
-        <a class="nav-link active" href="privacy.html">Privacy</a>
-        <a class="nav-link " href="refund.html">Refund Policy</a>
-        <a class="nav-link " href="shipping.html">Shipping</a>
-        <a class="nav-link " href="contact.html">Contact Us</a>
-      </nav>
-    </div>
-  </header>
-
+<body data-page="privacy">
+  <div id="siteHeader"></div>
   <main>
-    <div class="container">
+    <div class="container-narrow section">
       <span class="eyebrow">Data Protection & Security</span>
-      <h1>Privacy Policy</h1>
-      <p class="subtitle">How Divine Ray by Bhagyashree collects, uses, safeguards, and respects your personal and payment information.</p>
-      <div class="policy-card">
-        
+      <h1 class="section-title" style="margin-bottom:0.5rem;">Privacy Policy</h1>
+      <p class="lead" style="margin-bottom:2rem;">How Divine Ray by Bhagyashree collects, uses, safeguards, and respects your personal and payment information.</p>
+      <div class="lux-card legal-doc">
         <p><strong>Effective Date:</strong> December 12, 2026 &nbsp;|&nbsp; <strong>Last Updated:</strong> December 12, 2026</p>
         <p><strong>Divine Ray by Bhagyashree</strong> (“We”, “Us”, “Our”) respects your privacy and is committed to protecting the personal data you share with us in accordance with the Information Technology Act, 2000, the IT (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011, and India’s Digital Personal Data Protection (DPDP) framework.</p>
-
         <h2>1. Personal Information We Collect</h2>
-        <p>When you browse our boutique website, register an account, book a WhatsApp styling preview, or place an order, we may collect only the following necessary information:</p>
         <ul>
           <li><strong>Identity & Contact Data:</strong> Full name, mobile/WhatsApp number, and email address.</li>
           <li><strong>Delivery & Order Data:</strong> Shipping/pickup address, ordered items, order value, and styling preferences/notes.</li>
           <li><strong>Technical & Session Data:</strong> Browser local storage used solely to retain your shopping bag, wishlist, and accessibility preferences on your device.</li>
         </ul>
-
         <h2>2. Payment Data & Razorpay Security</h2>
-        <div class="highlight-box">
+        <div class="policy-alert">
           <strong>Zero Card Storage Commitment:</strong> All online payments on Divine Ray by Bhagyashree are processed over encrypted HTTPS (TLS 1.2+) connections via <strong>Razorpay</strong>, an RBI-authorized, PCI-DSS Level 1 compliant payment gateway. We <strong>never collect, process, or store</strong> your credit/debit card numbers, CVV codes, UPI PINs, or net banking credentials on our servers.
         </div>
-
         <h2>3. How & Why We Use Your Information</h2>
         <ul>
           <li>To process, confirm, pack, and deliver your orders or arrange Akola store pickup.</li>
@@ -294,51 +39,27 @@
           <li>To schedule and conduct requested WhatsApp Video Shopping or styling consultations.</li>
           <li>To detect fraud, resolve payment discrepancies, handle authorized refunds, and comply with Indian tax/legal obligations.</li>
         </ul>
-
         <h2>4. Data Sharing & Third-Party Disclosure</h2>
-        <p>We <strong>do not sell, rent, or trade</strong> your personal data to third-party marketers. Your information is shared strictly on a need-to-know basis with:</p>
-        <ul>
-          <li><strong>Payment Gateway Partner (Razorpay):</strong> Strictly to authorize payments, verify transactions, and process approved refunds.</li>
-          <li><strong>Logistics & Courier Partners:</strong> Name, delivery address, and contact number solely to deliver your parcel safely.</li>
-          <li><strong>Regulatory or Legal Authorities:</strong> Only when required under applicable Indian law or lawful court/government order.</li>
-        </ul>
-
+        <p>We <strong>do not sell, rent, or trade</strong> your personal data to third-party marketers. Your information is shared strictly on a need-to-know basis with Razorpay (payment authorization/refunds), trusted logistics partners (parcel delivery), or legal authorities when required by Indian law.</p>
         <h2>5. Data Storage, Security & Retention</h2>
         <ul>
           <li>All data transmitted between your browser and our cloud backend is encrypted via HTTPS/TLS.</li>
-          <li>Order and billing records are retained only for as long as necessary to fulfill your purchases, provide customer support, and satisfy statutory accounting and RBI/tax compliance requirements in India.</li>
+          <li>Order and billing records are retained only as long as necessary to fulfill purchases, provide support, and satisfy statutory accounting/RBI compliance requirements in India.</li>
         </ul>
-
         <h2>6. Your Privacy Rights & Data Deletion</h2>
-        <p>You have the right to review, update, correct, or request deletion of your personal profile information at any time by editing your <a href="index.html#account">Customer Account</a> or emailing us at <a href="mailto:Bhagyashree.rane45@gmail.com">Bhagyashree.rane45@gmail.com</a>. We process verified deletion requests within 7–15 business days, subject to statutory transaction record retention laws.</p>
-
+        <p>You may review, update, correct, or request deletion of your personal profile information at any time via <a href="account.html">Customer Account</a> or by emailing <a href="mailto:Bhagyashree.rane45@gmail.com">Bhagyashree.rane45@gmail.com</a>. Verified deletion requests are processed within 7–15 business days, subject to statutory record retention laws.</p>
         <h2>7. Grievance & Data Protection Contact</h2>
-        <p>For any privacy questions, data access requests, or complaints, please contact our Grievance Officer:</p>
-        <p><strong>Divine Ray by Bhagyashree</strong><br />
-        Jawahar Nagar Square, Akola, Maharashtra, India<br />
-        Email: <a href="mailto:Bhagyashree.rane45@gmail.com">Bhagyashree.rane45@gmail.com</a> &nbsp;|&nbsp; Phone: <a href="tel:+917977990075">+91 79779 90075</a><br />
-        Response Time: Within 48 hours of receipt.</p>
-
-        <div class="btn-row">
-          <a class="btn btn-gold" href="index.html#shop">Browse Signature Collection</a>
-          <a class="btn btn-outline" href="index.html">← Back to Home</a>
+        <p><strong>Divine Ray by Bhagyashree</strong> • Jawahar Nagar Square, Akola, Maharashtra, India<br />
+        Email: <a href="mailto:Bhagyashree.rane45@gmail.com">Bhagyashree.rane45@gmail.com</a> &nbsp;|&nbsp; Phone: <a href="tel:+917977990075">+91 79779 90075</a> (Response within 48 hours).</p>
+        <div style="display:flex; flex-wrap:wrap; gap:0.75rem; margin-top:2rem; padding-top:1.2rem; border-top:1px solid rgba(243,220,159,0.16);">
+          <a class="btn btn-gold btn-sm" style="text-decoration:none; color:#160C0E;" href="shop.html">Browse Signature Collection</a>
+          <a class="btn btn-outline btn-sm" style="text-decoration:none;" href="index.html">← Back to Home</a>
         </div>
       </div>
     </div>
   </main>
+  <div id="siteFooter"></div>
 
-  <footer>
-    <div class="footer-inner">
-      <div>© 2026 Divine Ray by Bhagyashree • Jawahar Nagar Square, Akola, Maharashtra, India</div>
-      <div class="footer-links">
-        <a href="about.html">About Us</a>
-        <a href="contact.html">Contact Us</a>
-        <a href="terms.html">Terms & Conditions</a>
-        <a href="privacy.html">Privacy Policy</a>
-        <a href="refund.html">Cancellation & Refund</a>
-        <a href="shipping.html">Shipping Policy</a>
-      </div>
-    </div>
-  </footer>
+  <script src="app.js"></script>
 </body>
 </html>

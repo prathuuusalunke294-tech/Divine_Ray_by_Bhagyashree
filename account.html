@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Account & Order Tracking | DIVINE RAY by Bhagyashree</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <meta name="description" content="Track live orders, download official Branded PDF Receipts, and manage your Divine Ray wishlist." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+</head>
+<body data-page="account">
+  <div id="siteHeader"></div>
+  <main>
+    <div class="container section">
+      <span class="eyebrow">Clientele Portal</span>
+      <h1 class="section-title">Your Divine Ray Account</h1>
+      <p class="lead" style="margin:0.5rem 0 2rem;">Track live orders, download official Branded PDF Receipts & Care Cards, manage your saved wishlist, and keep your delivery details handy.</p>
+
+      <div id="accountAuthView" class="grid-2">
+        <div class="lux-card">
+          <div class="tab-bar" style="margin-bottom:1.2rem; padding-bottom:0.75rem;">
+            <button class="tab-btn active" id="tabLoginBtn" onclick="switchAuthTab('login')">Customer Sign In</button>
+            <button class="tab-btn" id="tabRegBtn" onclick="switchAuthTab('register')">Create Account</button>
+          </div>
+          <form id="loginForm" onsubmit="handleCustomerLogin(event)">
+            <div class="form-group"><label class="form-label" for="loginEmail">Email Address</label><input class="input-field" type="email" id="loginEmail" required placeholder="customer@example.com" /></div>
+            <div class="form-group"><label class="form-label" for="loginPass">Password</label><input class="input-field" type="password" id="loginPass" required placeholder="Enter your password" /></div>
+            <button type="submit" class="btn btn-primary" style="width:100%; margin-bottom:0.75rem;">Sign In</button>
+            <button type="button" class="btn btn-outline" style="width:100%;" onclick="demoCustomerLogin()">1-Click Demo Customer Login</button>
+          </form>
+          <form id="registerForm" style="display:none;" onsubmit="handleCustomerRegister(event)">
+            <div class="form-group"><label class="form-label" for="regName">Full Name *</label><input class="input-field" id="regName" required placeholder="e.g., Sneha Deshmukh" /></div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label" for="regEmail">Email *</label><input class="input-field" type="email" id="regEmail" required placeholder="you@example.com" /></div>
+              <div class="form-group"><label class="form-label" for="regPhone">Mobile Number *</label><input class="input-field" id="regPhone" required placeholder="10-digit mobile" /></div>
+            </div>
+            <div class="form-group"><label class="form-label" for="regAddress">Delivery Address (City / Pin)</label><input class="input-field" id="regAddress" placeholder="Street, Area, Akola / City" /></div>
+            <div class="form-group"><label class="form-label" for="regPass">Create Password *</label><input class="input-field" type="password" id="regPass" required minlength="6" placeholder="Minimum 6 characters" /></div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Create Divine Ray Account</button>
+          </form>
+        </div>
+
+        <div class="lux-card-highlight">
+          <span class="eyebrow" style="color:var(--gold-light);">Member Privileges</span>
+          <h2 style="font-family:var(--font-serif); font-size:1.95rem; color:#fff; margin-bottom:0.8rem;">Effortless Couture Shopping</h2>
+          <ul style="padding-left:1.2rem; display:grid; gap:0.75rem; color:var(--text-soft); font-size:0.92rem;">
+            <li>Real-time order tracking synced directly with the Divine Ray Boutique Desk.</li>
+            <li>Instant downloadable Branded PDF Invoice & Atelier Fabric Care Card for every order.</li>
+            <li>Save favourite creations to your personal Wishlist across visits.</li>
+            <li>Apply welcome code <strong style="color:var(--gold-light);">DIVINE10</strong> in your bag for 10% off.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div id="accountDashView" style="display:none;">
+        <div class="lux-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.8rem;">
+          <div>
+            <span class="eyebrow">Welcome Back</span>
+            <h2 id="custWelcomeName" style="font-family:var(--font-serif); font-size:1.95rem; color:#fff;">Customer Name</h2>
+            <p id="custWelcomeMeta" style="color:var(--text-soft); font-size:0.88rem;"></p>
+          </div>
+          <div style="display:flex; gap:0.7rem; flex-wrap:wrap;">
+            <a class="btn btn-outline btn-sm" href="shop.html">Browse Collection</a>
+            <button class="btn btn-ghost btn-sm" onclick="logoutCustomer()">Sign Out</button>
+          </div>
+        </div>
+
+        <div class="tab-bar" id="custDashTabs">
+          <button class="tab-btn active" data-tab="orders" onclick="switchCustDashTab('orders', this)">My Orders</button>
+          <button class="tab-btn" data-tab="wishlist" onclick="switchCustDashTab('wishlist', this)">My Wishlist</button>
+          <button class="tab-btn" data-tab="profile" onclick="switchCustDashTab('profile', this)">Edit Profile</button>
+        </div>
+
+        <div id="custTab-orders"></div>
+        <div id="custTab-wishlist" style="display:none;"></div>
+        <div id="custTab-profile" style="display:none;">
+          <div class="lux-card" style="max-width:560px;">
+            <h3 style="font-family:var(--font-serif); font-size:1.6rem; color:#fff; margin-bottom:1rem;">Update Contact & Address</h3>
+            <form onsubmit="saveCustomerProfile(event)">
+              <div class="form-group"><label class="form-label" for="profName">Full Name</label><input class="input-field" id="profName" required /></div>
+              <div class="form-group"><label class="form-label" for="profPhone">Phone</label><input class="input-field" id="profPhone" required /></div>
+              <div class="form-group"><label class="form-label" for="profAddress">Default Delivery Address</label><textarea class="textarea-field" id="profAddress" rows="2"></textarea></div>
+              <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <div id="siteFooter"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

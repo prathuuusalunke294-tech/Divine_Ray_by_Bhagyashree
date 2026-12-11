@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Executive Admin Desk | DIVINE RAY by Bhagyashree</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <meta name="description" content="Divine Ray by Bhagyashree Admin Desk — Orders, Catalogue Editor, Cloud Sync, WhatsApp Lookbook PDF & CSV Reports." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+</head>
+<body data-page="admin">
+  <div id="siteHeader"></div>
+  <main>
+    <div class="container section">
+      <span class="eyebrow">Executive Boutique Management</span>
+      <h1 class="section-title">Divine Ray Admin Desk</h1>
+      <p class="lead" style="margin:0.5rem 0 2rem;">Dedicated management workspace for cloud-synced orders, live catalogue pricing, photo/video uploads, Branded PDF Invoices, WhatsApp Lookbooks, and CSV sales reports.</p>
+
+      <div id="adminLoginView" class="lux-card" style="max-width:500px;">
+        <h2 style="font-family:var(--font-serif); font-size:1.8rem; color:#fff; margin-bottom:0.5rem;">Admin Desk Sign In</h2>
+        <p style="font-size:0.84rem; color:var(--text-soft); margin-bottom:1.2rem;">Authorized executive access for Bhagyashree & boutique staff.</p>
+        <form onsubmit="handleAdminLogin(event)">
+          <div class="form-group"><label class="form-label" for="admEmail">Admin Email</label><input class="input-field" type="email" id="admEmail" value="Bhagyashree.rane45@gmail.com" required /></div>
+          <div class="form-group"><label class="form-label" for="admPass">Admin Passcode</label><input class="input-field" type="password" id="admPass" value="DivineAdmin@2026" required /></div>
+          <button type="submit" class="btn btn-primary" style="width:100%; margin-bottom:0.7rem;">Access Admin Desk</button>
+          <button type="button" class="btn btn-gold" style="width:100%;" onclick="demoAdminLogin()">1-Click Demo Admin Login</button>
+        </form>
+      </div>
+
+      <div id="adminDashView" style="display:none;">
+        <div class="glass-panel" style="padding:1rem 1.3rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+          <div style="font-size:0.86rem; color:var(--text-soft);">
+            Signed in as <strong style="color:#fff;">Bhagyashree.rane45@gmail.com</strong> •
+            <span id="cloudStatusBadge" style="color:var(--gold-light); font-weight:700;">Checking sync...</span>
+          </div>
+          <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="generateWhatsappCataloguePDF()">📄 WhatsApp Lookbook PDF</button>
+            <button class="btn btn-outline btn-sm" onclick="syncAdminDashboardFromCloud(false)">↻ Sync Cloud</button>
+            <button class="btn btn-ghost btn-sm" onclick="logoutAdmin()">🔒 Lock Desk</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="adminKpis"></div>
+
+        <div class="admin-shell">
+          <aside class="admin-sidebar" aria-label="Admin Navigation">
+            <button class="admin-nav-btn active" onclick="switchAdminSection('orders', this)"><span>📦 Orders</span><span class="admin-count-pill" id="navCntOrders">0</span></button>
+            <button class="admin-nav-btn" onclick="switchAdminSection('catalog', this)"><span>🧵 Catalogue</span><span class="admin-count-pill" id="navCntCatalog">0</span></button>
+            <button class="admin-nav-btn" onclick="switchAdminSection('bookings', this)"><span>📅 Styling Calls</span><span class="admin-count-pill" id="navCntBookings">0</span></button>
+            <button class="admin-nav-btn" onclick="switchAdminSection('customers', this)"><span>👥 Clients</span><span class="admin-count-pill" id="navCntCustomers">0</span></button>
+            <div style="border-top:1px solid rgba(243,220,159,0.16); margin:0.45rem 0; padding-top:0.6rem; display:grid; gap:0.45rem;">
+              <button class="btn btn-gold btn-sm" style="width:100%;" onclick="openProductEditor(null)">＋ Add Product</button>
+              <button class="btn btn-outline btn-sm" style="width:100%;" onclick="exportOrdersCSV()">⬇ Orders CSV</button>
+              <button class="btn btn-ghost btn-sm" style="width:100%;" onclick="exportCustomersCSV()">⬇ Clients CSV</button>
+            </div>
+          </aside>
+
+          <div>
+            <!-- Admin Orders -->
+            <div id="admTab-orders">
+              <div style="display:flex; gap:0.8rem; flex-wrap:wrap; margin-bottom:1rem; justify-content:space-between; align-items:center;">
+                <div style="display:flex; gap:0.75rem; flex-wrap:wrap; flex:1;">
+                  <input class="input-field" id="adminOrderSearch" placeholder="Search Order ID, Customer Name, Phone..." oninput="renderAdminOrders()" style="max-width:320px;" />
+                  <select class="select-field" id="adminOrderStatusFilter" onchange="renderAdminOrders()" style="max-width:210px;">
+                    <option value="All">All Statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Confirmed">Confirmed</option>
+                    <option value="Packed">Packed</option>
+                    <option value="Dispatched">Dispatched</option>
+                    <option value="Delivered">Delivered</option>
+                    <option value="Cancelled">Cancelled</option>
+                  </select>
+                </div>
+              </div>
+              <div class="table-wrap" id="adminOrdersTable"></div>
+            </div>
+
+            <!-- Admin Catalog -->
+            <div id="admTab-catalog" style="display:none;">
+              <div class="glass-panel" style="padding:1.15rem 1.35rem; margin-bottom:1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+                <div>
+                  <h3 style="font-family:var(--font-serif); font-size:1.5rem; color:#fff;">Catalogue Manager</h3>
+                  <p style="font-size:0.82rem; color:var(--text-soft);">Edit prices inline, upload photos or showcase videos to cloud, or reset default 12 items. <span style="color:var(--gold-light);">(Internal Ceiling: ₹5,000)</span></p>
+                </div>
+                <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
+                  <button class="btn btn-gold btn-sm" onclick="openProductEditor(null)">＋ Add New Product</button>
+                  <button class="btn btn-ghost btn-sm" onclick="resetCatalogToDefault()">Reset Default 12</button>
+                </div>
+              </div>
+              <div class="table-wrap" id="adminCatalogTable"></div>
+            </div>
+
+            <!-- Admin Bookings -->
+            <div id="admTab-bookings" style="display:none;">
+              <div class="table-wrap" id="adminBookingsTable"></div>
+            </div>
+
+            <!-- Admin Customers -->
+            <div id="admTab-customers" style="display:none;">
+              <div class="table-wrap" id="adminCustomersTable"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <div id="siteFooter"></div>
+
+  <!-- Admin Product Editor Modal -->
+  <div class="modal" id="productEditorModal" role="dialog" aria-modal="true" aria-label="Edit or Add Product">
+    <div class="drawer-head" style="border-radius:23px 23px 0 0;">
+      <div id="editorModalTitle" style="font-family:var(--font-serif); font-size:1.5rem;">Add New Product</div>
+      <button class="close-x" onclick="closeAllOverlays()" aria-label="Close product editor">✕</button>
+    </div>
+    <div style="padding:1.5rem;">
+      <form id="adminProductForm" onsubmit="saveAdminProduct(event)">
+        <input type="hidden" id="prodEditId" />
+        <input type="hidden" id="prodUploadedDataUrl" />
+
+        <label class="form-label">Catalogue Photo or Showcase Video (Upload or Paste URL)</label>
+        <div class="img-editor-box">
+          <div class="img-preview-frame" id="editorImgPreview"></div>
+          <div style="width:100%; display:grid; gap:0.65rem;">
+            <div style="display:flex; gap:0.55rem; flex-wrap:wrap; align-items:center;">
+              <label class="file-upload-label">
+                📷 Upload Photo / Video
+                <input type="file" id="prodFileInput" accept="image/*,video/mp4,video/webm,video/quicktime" style="display:none;" onchange="handleProductMediaUpload(event)" />
+              </label>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="clearProductImage()">Use Woven Art</button>
+            </div>
+            <input class="input-field" id="prodImgUrl" placeholder="Or paste image / .mp4 URL (e.g., paithani.mp4 or https://...)" oninput="handleProductUrlInput(this.value)" />
+            <small style="color:var(--muted); font-size:0.74rem;">With Live Cloud Sync active, photos & MP4 videos upload directly to your PythonAnywhere server.</small>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group"><label class="form-label" for="prodName">Product Name *</label><input class="input-field" id="prodName" required placeholder="e.g., Paithani / Mul Cotton Saree" oninput="refreshEditorArtIfEmpty()" /></div>
+          <div class="form-group">
+            <label class="form-label" for="prodCat">Category *</label>
+            <select class="select-field" id="prodCat" required>
+              <option value="Heritage Silks">Heritage Silks</option>
+              <option value="Handloom & Prints">Handloom & Prints</option>
+              <option value="Contemporary Drapes">Contemporary Drapes</option>
+              <option value="Signature Couture">Signature Couture</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group"><label class="form-label" for="prodPrice">Price in ₹ (Internal Max ₹5,000) *</label><input class="input-field" type="number" id="prodPrice" min="100" max="5000" required placeholder="e.g., 2450" /></div>
+          <div class="form-group"><label class="form-label" for="prodColor">Shade / Motif Details</label><input class="input-field" id="prodColor" placeholder="e.g., Royal Garnet & Gold Zari" /></div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group"><label class="form-label" for="prodSpec">Fabric & Dimensions</label><input class="input-field" id="prodSpec" placeholder="e.g., 5.5m Drape + Unstitched Blouse Piece" /></div>
+          <div class="form-group">
+            <label class="form-label" for="prodStock">Availability Status</label>
+            <select class="select-field" id="prodStock">
+              <option value="In Stock">In Stock</option>
+              <option value="Limited Pieces">Limited Pieces</option>
+              <option value="Made to Order">Store Inquiry Only</option>
+              <option value="Out of Stock">Out of Stock</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group"><label class="form-label" for="prodDesc">Craft & Product Description *</label><textarea class="textarea-field" id="prodDesc" rows="3" required placeholder="Describe the weave, fall, texture, and ideal occasion..."></textarea></div>
+        <div class="form-group">
+          <label style="display:inline-flex; align-items:center; gap:0.55rem; font-size:0.86rem; color:var(--gold-light); cursor:pointer;">
+            <input type="checkbox" id="prodFeatured" style="accent-color:var(--gold); width:16px; height:16px;" />
+            <span>Highlight on Home Page Featured Showcase</span>
+          </label>
+        </div>
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-top:1.2rem;">
+          <button type="submit" class="btn btn-gold">Save Product Changes</button>
+          <button type="button" class="btn btn-ghost" onclick="closeAllOverlays()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Signature Collection & Pricing | DIVINE RAY by Bhagyashree</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <meta name="description" content="Browse curated Paithani, Patola, Katan Silk, Mul Cotton & Handloom sarees with transparent INR pricing." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+</head>
+<body data-page="shop">
+  <div id="siteHeader"></div>
+  <main>
+    <div class="container section">
+      <span class="eyebrow">Divine Ray • Transparent INR Pricing</span>
+      <h1 class="section-title">Signature Collection</h1>
+      <p class="lead" style="margin:0.6rem 0 1.6rem;">A curated showcase of our most celebrated boutique specialties. All prices are displayed transparently in Indian Rupees (₹).</p>
+
+      <div class="glass-panel" style="padding:1.15rem 1.45rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:2rem;">
+        <div style="font-size:0.9rem; color:var(--text-soft);">
+          <strong style="color:var(--gold-light);">Boutique Policy & Live Check:</strong>
+          Purchases follow our <a href="refund.html" style="color:var(--gold-light); text-decoration:underline;">No Return, No Exchange Policy</a>. Request a live WhatsApp preview on <strong style="color:#fff;">7977990075</strong> prior to ordering.
+        </div>
+        <a class="btn btn-outline btn-sm" href="https://wa.me/917977990075?text=Hello%20Divine%20Ray%2C%20I%20would%20like%20a%20live%20video%20preview." target="_blank" rel="noopener">Request Live Preview</a>
+      </div>
+
+      <div class="glass-panel filter-bar">
+        <div><input type="text" id="searchInput" class="input-field" placeholder="Search Paithani, Patola, Mul Cotton..." oninput="renderShop()" aria-label="Search collection" /></div>
+        <div class="chip-group" id="categoryChips"></div>
+        <div class="range-wrap">
+          <label for="priceRange"><span>Price Filter</span><span id="priceRangeVal" style="color:var(--gold-light);">Up to ₹5,000</span></label>
+          <input type="range" id="priceRange" min="1000" max="5000" step="50" value="5000" oninput="updatePriceFilter(this.value)" />
+        </div>
+        <div>
+          <select id="sortSelect" class="select-field" onchange="renderShop()" aria-label="Sort products">
+            <option value="featured">Sort: Featured</option>
+            <option value="low">Price: Low to High</option>
+            <option value="high">Price: High to Low</option>
+            <option value="name">Name: A to Z</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="shopResultCount" style="font-size:0.82rem; color:var(--muted); margin-bottom:1.1rem;"></div>
+      <div class="product-grid" id="shopGrid"></div>
+    </div>
+  </main>
+  <div id="siteFooter"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
