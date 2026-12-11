@@ -1247,6 +1247,31 @@
       .footer-grid { grid-template-columns: 1fr; }
       .img-editor-box { grid-template-columns: 1fr; justify-items: center; text-align: center; }
     }
+
+    /* Product Video Support */
+    .hero-motif video,
+    .product-media video,
+    .admin-thumb video,
+    .img-preview-frame video,
+    .cart-thumb video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    #quickViewBody video {
+      width: 100%;
+      max-height: 340px;
+      object-fit: cover;
+      display: block;
+    }
+    .product-media video {
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .product-card:hover .product-media video {
+      transform: scale(1.06);
+    }
+
   </style>
 </head>
 <body>
@@ -2363,9 +2388,17 @@
       `;
     }
 
+        function isVideoMedia(src) {
+      return /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(src) || src.startsWith("data:video");
+    }
+
     function renderProductMedia(prod) {
-      if (prod.img && (prod.img.startsWith("http") || prod.img.startsWith("data:image"))) {
-        return `<img src="${prod.img}" alt="${escapeHTML(prod.name)}" loading="lazy" />`;
+      const src = (prod.img || "").trim();
+      if (src) {
+        if (isVideoMedia(src)) {
+          return `<video src="${escapeHTML(src)}" autoplay muted loop playsinline aria-label="${escapeHTML(prod.name)}"></video>`;
+        }
+        return `<img src="${escapeHTML(src)}" alt="${escapeHTML(prod.name)}" loading="lazy" />`;
       }
       return generateWovenSVG(prod);
     }
@@ -3103,10 +3136,13 @@
       openModal("productEditorModal");
     }
 
-    function updateEditorPreview(src, name = "Divine Ray", palette = null) {
+        function updateEditorPreview(src, name = "Divine Ray", palette = null) {
       const box = document.getElementById("editorImgPreview");
-      if (src && (src.startsWith("http") || src.startsWith("data:image"))) {
-        box.innerHTML = `<img src="${src}" alt="Preview" />`;
+      const cleanSrc = (src || "").trim();
+      if (cleanSrc) {
+        box.innerHTML = isVideoMedia(cleanSrc)
+          ? `<video src="${escapeHTML(cleanSrc)}" autoplay muted loop playsinline></video>`
+          : `<img src="${escapeHTML(cleanSrc)}" alt="Preview" />`;
       } else {
         box.innerHTML = generateWovenSVG({ id: "preview", name: name || "Divine Ray", palette });
       }
