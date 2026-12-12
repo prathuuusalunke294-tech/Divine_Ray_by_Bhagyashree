@@ -293,7 +293,7 @@ function renderSiteHeader() {
       <div class="top-bar-center">${isAdminPage ? "✦ Executive Admin Workspace ✦" : "✦ Strict Policy: No Return, No Exchange ✦"}</div>
       <div class="top-bar-links">
         <a href="tel:+917977990075">📞 7977990075</a>
-        <a href="https://www.instagram.com/divineray_by_bhagyashree?fqnt=YjhteHRwbnp4YWhx" target="_blank" rel="noopener">Instagram ↗</a>
+        <a href="https://www.instagram.com/divineray_by_bhagyashree" target="_blank" rel="noopener">Instagram ↗</a>
         ${topBarRightCta}
       </div>
     </div>
@@ -392,7 +392,7 @@ function injectGlobalShell() {
                 <li>📍 Jawahar Nagar Square, Akola, Maharashtra</li>
                 <li>📞 <a href="tel:+917977990075">+91 79779 90075</a></li>
                 <li>✉️ <a href="mailto:Bhagyashree.rane45@gmail.com">Bhagyashree.rane45@gmail.com</a></li>
-                <li>📸 <a href="https://www.instagram.com/divineray_by_bhagyashree?fqnt=YjhteHRwbnp4YWhx" target="_blank" rel="noopener">@divineray_by_bhagyashree ↗</a></li>
+                <li>📸 <a href="https://www.instagram.com/divineray_by_bhagyashree" target="_blank" rel="noopener">@divineray_by_bhagyashree ↗</a></li>
               </ul>
             </div>
           </div>
@@ -407,7 +407,7 @@ function injectGlobalShell() {
 
   if (!document.getElementById("overlay")) {
     const floatingCtas = isAdminPage ? "" : `
-      <a class="ig-float" href="https://www.instagram.com/divineray_by_bhagyashree?fqnt=YjhteHRwbnp4YWhx" target="_blank" rel="noopener" aria-label="Follow Divine Ray on Instagram">
+      <a class="ig-float" href="https://www.instagram.com/divineray_by_bhagyashree" target="_blank" rel="noopener" aria-label="Follow Divine Ray on Instagram">
         <span>📸</span> <span>Instagram</span>
       </a>
       <a class="wa-float" href="https://wa.me/917977990075?text=Hello%20Divine%20Ray%20by%20Bhagyashree%2C%20I%20would%20like%20to%20enquire%20about%20your%20collection." target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
