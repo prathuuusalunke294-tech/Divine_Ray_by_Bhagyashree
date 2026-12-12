@@ -411,7 +411,7 @@ function injectGlobalShell() {
         <span>📸</span> <span>Instagram</span>
       </a>
       <a class="wa-float" href="https://wa.me/917977990075?text=Hello%20Divine%20Ray%20by%20Bhagyashree%2C%20I%20would%20like%20to%20enquire%20about%20your%20collection." target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
-        <span>💬</span> <span>WhatsApp</span>
+        <span>💬</span> <span>WhatsApp 7977990075</span>
       </a>
     `;
 
@@ -1123,7 +1123,10 @@ async function generateOrderInvoicePDF(orderId) {
   doc.text(`Order ID: ${order.id}`, 112, 75);
   doc.text(`Date: ${order.date}   |   Status: ${order.status}`, 112, 81);
   doc.text(`Delivery: ${order.deliveryMode}`, 112, 86);
-  doc.text(`Payment: ${order.paymentMode}`, 112, 91.5);
+  const paySummary = order.razorpayPaymentId
+    ? `${order.paymentStatus || "Paid"} (${order.razorpayPaymentId})`
+    : `${order.paymentMode} (${order.paymentStatus || "Unpaid"})`;
+  doc.text(`Payment: ${paySummary}`.slice(0, 46), 112, 91.5);
 
   let y = 106;
   doc.setFillColor(125, 35, 55);
@@ -2082,11 +2085,13 @@ function renderCart() {
           </div>
           <div class="form-group"><input class="input-field" id="chkAddress" required placeholder="Full Delivery Address / Akola Area *" value="${escapeHTML(state.activeUser.address || "")}" /></div>
           <div class="form-group">
-            <select class="select-field" id="chkPayment">
-              <option value="UPI / WhatsApp Confirmation">UPI / Confirm via WhatsApp (7977990075)</option>
+            <select class="select-field" id="chkPayment" onchange="updateCheckoutPayButtonLabel()">
+              <option value="Razorpay Online (UPI / Card / NetBanking)">Pay Online via Razorpay (UPI / Card / NetBanking)</option>
               <option value="Pay at Akola Store">Pay at Jawahar Nagar Square Boutique</option>
+              <option value="UPI / WhatsApp Confirmation">Confirm Manually via WhatsApp (7977990075)</option>
             </select>
           </div>
+          <div id="rzpCheckoutError"></div>
           <label style="display:flex; gap:0.55rem; align-items:flex-start; font-size:0.79rem; color:var(--text); background:rgba(168,50,75,0.2); padding:0.7rem; border-radius:12px; border:1px solid rgba(243,220,159,0.3); cursor:pointer;">
             <input type="checkbox" id="chkPolicy" required style="margin-top:3px; accent-color:var(--gold);" />
             <span>I agree to Divine Ray's <a href="terms.html" target="_blank" style="color:var(--gold-light); text-decoration:underline;">Terms & Conditions</a>, <a href="privacy.html" target="_blank" style="color:var(--gold-light); text-decoration:underline;">Privacy Policy</a>, and <a href="refund.html" target="_blank" style="color:var(--gold-light); text-decoration:underline;">Cancellation & Refund Policy</a> (Strict No Return, No Exchange).</span>
@@ -2178,12 +2183,87 @@ function renderCart() {
       <div style="display:flex; justify-content:space-between; font-weight:700; font-size:1.08rem; color:var(--gold-light); border-top:1px solid rgba(243,220,159,0.2); padding-top:0.45rem;"><span>Total Payable</span><span>₹${total.toLocaleString("en-IN")}</span></div>
     </div>
     ${state.activeUser
-      ? `<button class="btn btn-gold" style="width:100%;" onclick="document.getElementById('checkoutForm').requestSubmit()">Place Order</button>`
+      ? `<button class="btn btn-gold" id="cartPaySubmitBtn" style="width:100%;" onclick="document.getElementById('checkoutForm').requestSubmit()">Pay ₹${total.toLocaleString("en-IN")} via Razorpay</button>
+         <div class="rzp-trust-note" id="rzpTrustNote">🔒 Secured by Razorpay • UPI, Cards, NetBanking & Wallets</div>`
       : `<button class="btn btn-gold" style="width:100%;" onclick="proceedToBuyFromCart()">Proceed to Buy →</button>`}
   `;
   if (!state.activeUser && state.cartAuthPromptOpen && state.cartAuthMode === "register") {
     syncOtpUI("cart");
   }
+}
+
+let _razorpaySdkPromise = null;
+function ensureRazorpayLoaded() {
+  if (window.Razorpay) return Promise.resolve();
+  if (!_razorpaySdkPromise) {
+    _razorpaySdkPromise = loadExternalScript("https://checkout.razorpay.com/v1/checkout.js").catch(err => {
+      _razorpaySdkPromise = null;
+      throw err;
+    });
+  }
+  return _razorpaySdkPromise;
+}
+
+function updateCheckoutPayButtonLabel() {
+  const btn = document.getElementById("cartPaySubmitBtn");
+  const note = document.getElementById("rzpTrustNote");
+  const sel = document.getElementById("chkPayment");
+  if (!btn || !sel) return;
+  const subtotal = state.cart.reduce((s, i) => s + Number(i.price) * i.qty, 0);
+  const discount = state.couponApplied ? Math.round(subtotal * 0.1) : 0;
+  const total = subtotal - discount;
+  if (sel.value.startsWith("Razorpay")) {
+    btn.textContent = `Pay ₹${total.toLocaleString("en-IN")} via Razorpay`;
+    if (note) note.style.display = "flex";
+  } else {
+    btn.textContent = `Place Order • ₹${total.toLocaleString("en-IN")}`;
+    if (note) note.style.display = "none";
+  }
+}
+
+function showRazorpayCheckoutError(msg) {
+  const box = document.getElementById("rzpCheckoutError");
+  if (box) {
+    box.innerHTML = msg ? `<div class="rzp-error-banner">${escapeHTML(msg)}</div>` : "";
+  }
+  if (msg) showToast(msg);
+}
+
+function renderOrderSuccessDrawer(order) {
+  const isPaid = order.paymentStatus === "Paid";
+  const itemSummary = order.items.map(i => `${i.name} x${i.qty} (₹${i.price})`).join(", ");
+  const waMsg = encodeURIComponent(
+    `Hello Divine Ray by Bhagyashree! New Order ${order.id}
+` +
+    `Name: ${order.customerName}
+Phone: ${order.customerPhone}
+` +
+    `Items: ${itemSummary}
+Total: ₹${order.total}
+` +
+    `Payment: ${order.paymentMode} (${order.paymentStatus})` +
+    (order.razorpayPaymentId ? `
+Razorpay Payment ID: ${order.razorpayPaymentId}` : "") +
+    `
+Delivery: ${order.deliveryMode}
+Policy: Accepted No Return, No Exchange.`
+  );
+
+  document.getElementById("cartBody").innerHTML = `
+    <div style="text-align:center; padding:2rem 0.6rem;">
+      <div style="font-size:2.6rem; color:${isPaid ? "#9CF2C4" : "var(--gold-light)"};">${isPaid ? "✓" : "✦"}</div>
+      <h3 style="font-family:var(--font-serif); font-size:1.9rem; color:#fff;">${isPaid ? "Payment Verified & Order Confirmed!" : "Order Received!"}</h3>
+      <p style="font-weight:700; color:var(--gold-light); margin:0.4rem 0;">Order ID: ${escapeHTML(order.id)}</p>
+      ${isPaid ? `<p style="font-size:0.78rem; color:#9CF2C4; margin-bottom:0.5rem;">Razorpay Payment ID: <strong>${escapeHTML(order.razorpayPaymentId)}</strong></p>` : ""}
+      <p style="font-size:0.88rem; color:var(--text-soft); margin-bottom:1.4rem;">Your order is synced with the Divine Ray Boutique Desk. Download your branded PDF receipt & care card or send a quick confirmation on WhatsApp.</p>
+      <div style="display:grid; gap:0.7rem;">
+        <button class="btn btn-primary" onclick="generateOrderInvoicePDF('${order.id}')">📄 Download Branded PDF Receipt</button>
+        <a class="btn btn-gold" href="https://wa.me/${API_CONFIG.WHATSAPP_NUMBER}?text=${waMsg}" target="_blank" rel="noopener">Confirm on WhatsApp ↗</a>
+        <a class="btn btn-outline btn-sm" href="account.html">Track in My Account</a>
+      </div>
+    </div>
+  `;
+  document.getElementById("cartFooter").innerHTML = "";
 }
 
 async function placeOrder(e) {
@@ -2192,10 +2272,16 @@ async function placeOrder(e) {
     proceedToBuyFromCart();
     return;
   }
-  if (!document.getElementById("chkPolicy").checked) { showToast("Please accept the Terms & Policy to continue."); return; }
+  if (!document.getElementById("chkPolicy").checked) {
+    showToast("Please accept the Terms & Policy to continue.");
+    return;
+  }
+
+  showRazorpayCheckoutError("");
   const subtotal = state.cart.reduce((s, i) => s + Number(i.price) * i.qty, 0);
   const discount = state.couponApplied ? Math.round(subtotal * 0.1) : 0;
   const total = subtotal - discount;
+  const paymentMode = document.getElementById("chkPayment").value;
 
   const order = {
     id: "DR-" + Math.floor(1000 + Math.random() * 9000),
@@ -2205,12 +2291,155 @@ async function placeOrder(e) {
     customerEmail: document.getElementById("chkEmail").value.trim().toLowerCase(),
     deliveryMode: document.getElementById("chkDelivery").value,
     address: document.getElementById("chkAddress").value.trim(),
-    paymentMode: document.getElementById("chkPayment").value,
+    paymentMode,
     items: [...state.cart],
-    subtotal, discount, total,
-    status: "Pending", policyAccepted: true, paymentStatus: "Unpaid"
+    subtotal,
+    discount,
+    total,
+    status: "Pending",
+    policyAccepted: true,
+    paymentStatus: "Unpaid",
+    razorpayOrderId: "",
+    razorpayPaymentId: ""
   };
 
+  // =========================================================
+  // RAZORPAY STANDARD WEB CHECKOUT FLOW
+  // =========================================================
+  if (paymentMode.startsWith("Razorpay")) {
+    const amountPaise = Math.round(total * 100);
+    if (amountPaise < 100) {
+      showRazorpayCheckoutError("Order total must be at least ₹1.00 to pay online.");
+      return;
+    }
+
+    const payBtn = document.getElementById("cartPaySubmitBtn");
+    const restorePayBtn = () => {
+      if (payBtn) {
+        payBtn.disabled = false;
+        updateCheckoutPayButtonLabel();
+      }
+    };
+
+    if (payBtn) {
+      payBtn.disabled = true;
+      payBtn.textContent = "Initializing Razorpay...";
+    }
+
+    try {
+      await ensureRazorpayLoaded();
+      if (!window.Razorpay) {
+        restorePayBtn();
+        showRazorpayCheckoutError("Razorpay Checkout script failed to load. Please check your internet connection.");
+        return;
+      }
+
+      // STEP 1: Create Razorpay Order via Backend
+      const createRes = await apiRequest("/create-order", "POST", {
+        amount: amountPaise,
+        currency: "INR",
+        receipt: order.id,
+        notes: {
+          boutique_order_id: order.id,
+          customer_name: order.customerName,
+          customer_email: order.customerEmail
+        }
+      });
+
+      if (!createRes || createRes._error || !createRes.order_id || !createRes.key_id) {
+        restorePayBtn();
+        showRazorpayCheckoutError(createRes?._error || "Unable to create Razorpay order on server. Ensure PythonAnywhere backend & .env are active.");
+        return;
+      }
+
+      order.razorpayOrderId = createRes.order_id;
+      const logoAbsUrl = new URL("logo.png", location.href).href;
+
+      // STEP 2: Open Razorpay Standard Checkout Modal
+      const rzpOptions = {
+        key: createRes.key_id,
+        amount: createRes.amount,
+        currency: createRes.currency || "INR",
+        name: "DIVINE RAY by Bhagyashree",
+        description: `Boutique Order ${order.id} (${order.items.length} ${order.items.length === 1 ? "item" : "items"})`,
+        image: logoAbsUrl,
+        order_id: createRes.order_id,
+        prefill: {
+          name: order.customerName,
+          email: order.customerEmail,
+          contact: order.customerPhone.replace(/\D/g, "").slice(-10)
+        },
+        notes: {
+          order_id: order.id,
+          delivery_mode: order.deliveryMode
+        },
+        theme: {
+          color: "#7D2337"
+        },
+        modal: {
+          ondismiss: function () {
+            restorePayBtn();
+            showRazorpayCheckoutError("Payment was cancelled before completion. Your items are still safely in your bag.");
+          }
+        },
+        handler: async function (response) {
+          if (payBtn) {
+            payBtn.disabled = true;
+            payBtn.textContent = "Verifying Payment Signature...";
+          }
+          // STEP 3: Verify HMAC-SHA256 Signature on Backend
+          const verifyRes = await apiRequest("/verify-payment", "POST", {
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_signature: response.razorpay_signature,
+            order
+          });
+
+          if (!verifyRes || !verifyRes.verified) {
+            restorePayBtn();
+            showRazorpayCheckoutError(
+              verifyRes?._error || "Payment signature verification failed! Do not retry until you check your bank SMS or contact +91 79779 90075."
+            );
+            return;
+          }
+
+          // Mark Paid & Confirmed ONLY after backend signature verification succeeds
+          order.paymentStatus = "Paid";
+          order.status = "Confirmed";
+          order.razorpayOrderId = response.razorpay_order_id;
+          order.razorpayPaymentId = response.razorpay_payment_id;
+
+          state.orders.unshift(order);
+          saveLS(STORAGE_KEYS.ORDERS, state.orders);
+
+          state.cart = [];
+          state.couponApplied = false;
+          persistUserBag(true);
+          updateHeaderBadges();
+
+          renderOrderSuccessDrawer(order);
+          showToast(`Payment verified! Order ${order.id} confirmed ✓`);
+          if (state.currentPage === "account") renderAccountView();
+        }
+      };
+
+      const rzp = new window.Razorpay(rzpOptions);
+      rzp.on("payment.failed", function (failEvent) {
+        restorePayBtn();
+        const reason = failEvent?.error?.description || failEvent?.error?.reason || "Payment failed. Please try another method.";
+        showRazorpayCheckoutError(`Payment Failed: ${reason}`);
+      });
+      rzp.open();
+    } catch (err) {
+      restorePayBtn();
+      showRazorpayCheckoutError(err?.message || "Could not open Razorpay Checkout. Please try again.");
+    }
+    return;
+  }
+
+  // =========================================================
+  // OFFLINE / PAY-AT-STORE / MANUAL WHATSAPP ORDER FLOW
+  // =========================================================
   state.orders.unshift(order);
   saveLS(STORAGE_KEYS.ORDERS, state.orders);
   await apiRequest("/orders", "POST", order);
@@ -2220,29 +2449,7 @@ async function placeOrder(e) {
   persistUserBag(true);
   updateHeaderBadges();
 
-  const itemSummary = order.items.map(i => `${i.name} x${i.qty} (₹${i.price})`).join(", ");
-  const waMsg = encodeURIComponent(`Hello Divine Ray by Bhagyashree! New Order ${order.id}
-Name: ${order.customerName}
-Phone: ${order.customerPhone}
-Items: ${itemSummary}
-Total: ₹${order.total}
-Delivery: ${order.deliveryMode}
-Policy: Accepted No Return, No Exchange.`);
-
-  document.getElementById("cartBody").innerHTML = `
-    <div style="text-align:center; padding:2rem 0.6rem;">
-      <div style="font-size:2.6rem; color:var(--gold-light);">✦</div>
-      <h3 style="font-family:var(--font-serif); font-size:1.9rem; color:#fff;">Order Received!</h3>
-      <p style="font-weight:700; color:var(--gold-light); margin:0.4rem 0;">Order ID: ${order.id}</p>
-      <p style="font-size:0.88rem; color:var(--text-soft); margin-bottom:1.4rem;">Your order is synced with the Divine Ray Boutique Desk. Download your branded PDF receipt & care card or confirm instantly on WhatsApp.</p>
-      <div style="display:grid; gap:0.7rem;">
-        <button class="btn btn-primary" onclick="generateOrderInvoicePDF('${order.id}')">📄 Download Branded PDF Receipt</button>
-        <a class="btn btn-gold" href="https://wa.me/${API_CONFIG.WHATSAPP_NUMBER}?text=${waMsg}" target="_blank" rel="noopener">Confirm on WhatsApp ↗</a>
-        <a class="btn btn-outline btn-sm" href="account.html">Track in My Account</a>
-      </div>
-    </div>
-  `;
-  document.getElementById("cartFooter").innerHTML = "";
+  renderOrderSuccessDrawer(order);
   showToast(`Order ${order.id} placed successfully!`);
 }
 
@@ -2435,7 +2642,10 @@ function renderAccountView() {
               <td><strong style="color:var(--gold-light);">${escapeHTML(o.id)}</strong></td>
               <td>${escapeHTML(o.date)}</td>
               <td>${o.items.map(i => `${escapeHTML(i.name)} ×${i.qty}`).join("<br>")}</td>
-              <td><strong>₹${Number(o.total).toLocaleString("en-IN")}</strong></td>
+              <td>
+                <strong>₹${Number(o.total).toLocaleString("en-IN")}</strong><br>
+                <span class="pay-badge ${o.paymentStatus === "Paid" ? "pay-paid" : "pay-unpaid"}">${o.paymentStatus === "Paid" ? "✓ Paid" : "Unpaid"}</span>
+              </td>
               <td><span class="status-badge st-${o.status}">${o.status}</span></td>
               <td><button class="btn btn-outline btn-sm" onclick="generateOrderInvoicePDF('${o.id}')">📄 PDF</button></td>
             </tr>`).join("")}
@@ -2566,7 +2776,12 @@ function renderAdminOrders() {
                 <td><strong style="color:var(--gold-light);">${escapeHTML(o.id)}</strong><br><small style="color:var(--muted);">${escapeHTML(o.date)}</small></td>
                 <td><strong>${escapeHTML(o.customerName)}</strong><br><small style="color:var(--text-soft);">${escapeHTML(o.customerPhone)} • ${escapeHTML(o.address)}</small></td>
                 <td>${o.items.map(i => `${escapeHTML(i.name)} ×${i.qty}`).join("<br>")}</td>
-                <td><strong>₹${Number(o.total).toLocaleString("en-IN")}</strong><br><small style="color:var(--muted);">${escapeHTML(o.deliveryMode)}</small></td>
+                <td>
+                  <strong>₹${Number(o.total).toLocaleString("en-IN")}</strong><br>
+                  <span class="pay-badge ${o.paymentStatus === "Paid" ? "pay-paid" : "pay-unpaid"}">${o.paymentStatus === "Paid" ? "✓ Paid" : "Unpaid"}</span>
+                  ${o.razorpayPaymentId ? `<br><small style="color:var(--gold-light); font-size:0.68rem;">${escapeHTML(o.razorpayPaymentId)}</small>` : ""}
+                  <br><small style="color:var(--muted);">${escapeHTML(o.deliveryMode)}</small>
+                </td>
                 <td><span class="status-badge st-${o.status}">${o.status}</span></td>
                 <td>
                   <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">

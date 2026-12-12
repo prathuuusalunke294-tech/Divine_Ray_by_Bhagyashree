@@ -1,0 +1,12 @@
+# Environment & Secrets
+.env
+.env.local
+.env.*
+
+# Python & SQLite
+__pycache__/
+*.pyc
+*.pyo
+*.db
+*.sqlite3
+static/uploads/
