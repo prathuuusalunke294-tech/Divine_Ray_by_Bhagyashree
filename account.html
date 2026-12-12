@@ -4,7 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Customer Account & Order Tracking | DIVINE RAY by Bhagyashree</title>
-  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="icon" href="https://divineraybybhagyashree.in/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="192x192" href="https://divineraybybhagyashree.in/favicon-192x192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="https://divineraybybhagyashree.in/apple-touch-icon.png" />
+  <link rel="manifest" href="https://divineraybybhagyashree.in/site.webmanifest" />
   <meta name="description" content="Track live orders, download official Branded PDF Receipts, and manage your Divine Ray wishlist." />
   <!-- SEO Canonical & Open Graph (WhatsApp / Instagram / Facebook Preview) -->
   <link rel="canonical" href="https://divineraybybhagyashree.in/account.html" />
@@ -95,30 +98,97 @@
     <div class="container section">
       <span class="eyebrow">Clientele Portal</span>
       <h1 class="section-title">Your Divine Ray Account</h1>
-      <p class="lead" style="margin:0.5rem 0 2rem;">Track live orders, download official Branded PDF Receipts & Care Cards, manage your saved wishlist, and keep your delivery details handy.</p>
+      <p class="lead" style="margin:0.5rem 0 2rem;">Track live orders with step-by-step progress, download official Branded PDF Receipts &amp; Care Cards, manage your saved wishlist, and keep your delivery details secure.</p>
 
       <div id="accountAuthView" class="grid-2">
         <div class="lux-card">
           <div class="tab-bar" style="margin-bottom:1.2rem; padding-bottom:0.75rem;">
-            <button class="tab-btn active" id="tabLoginBtn" onclick="switchAuthTab('login')">Customer Sign In</button>
-            <button class="tab-btn" id="tabRegBtn" onclick="switchAuthTab('register')">Create Account</button>
+            <button type="button" class="tab-btn active" id="tabLoginBtn" onclick="switchAuthTab('login')">Customer Sign In</button>
+            <button type="button" class="tab-btn" id="tabRegBtn" onclick="switchAuthTab('register')">Create Account</button>
           </div>
 
+          <!-- CUSTOMER SIGN IN -->
           <form id="loginForm" onsubmit="handleCustomerLogin(event)">
-            <div class="form-group"><label class="form-label" for="loginEmail">Email Address</label><input class="input-field" type="email" id="loginEmail" required placeholder="customer@example.com" /></div>
-            <div class="form-group"><label class="form-label" for="loginPass">Password</label><input class="input-field" type="password" id="loginPass" required placeholder="Enter your password" /></div>
-            <button type="submit" class="btn btn-primary" style="width:100%; margin-bottom:0.75rem;">Sign In</button>
-            <button type="button" class="btn btn-outline" style="width:100%;" onclick="demoCustomerLogin()">1-Click Demo Customer Login</button>
+            <div class="form-group">
+              <label class="form-label" for="loginEmail">Email Address</label>
+              <input class="input-field" type="email" id="loginEmail" required placeholder="you@example.com" autocomplete="email" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="loginPass">Password</label>
+              <div class="pw-field-wrap">
+                <input class="input-field pw-input" type="password" id="loginPass" required placeholder="Enter your password" autocomplete="current-password" />
+                <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility('loginPass', this)" aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+              </div>
+              <div class="caps-warn" id="loginPassCapsWarn" style="display:none;">⚠ Caps Lock is ON</div>
+              <div style="display:flex; justify-content:flex-end; margin-top:0.4rem;">
+                <button type="button" class="auth-text-link" onclick="switchAuthTab('forgot')">Forgot Password?</button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
           </form>
 
+          <!-- CUSTOMER FORGOT PASSWORD (SMS OTP RECOVERY) -->
+          <div id="forgotPanel" class="forgot-panel" style="display:none;">
+            <div class="forgot-panel-head">
+              <span>Reset Password via Registered Mobile</span>
+              <button type="button" class="auth-text-link" onclick="switchAuthTab('login')">← Back to Sign In</button>
+            </div>
+            <p style="font-size:0.83rem; color:var(--text-soft); margin-bottom:0.75rem;">Enter your registered 10-digit Indian mobile number. We will verify it via a 6-digit SMS OTP so you can safely set a new password.</p>
+            <div class="form-group">
+              <label class="form-label" for="accForgotPhone">Registered Mobile Number *</label>
+              <div class="phone-otp-row">
+                <span class="phone-prefix">+91</span>
+                <input class="input-field" id="accForgotPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile" oninput="onForgotPhoneInput('account', this.value)" />
+                <button type="button" class="btn btn-outline btn-sm otp-send-btn" id="accForgotSendBtn" onclick="sendCustomerForgotOtp('account')">Send OTP</button>
+              </div>
+              <div id="accForgotStatus"></div>
+              <div id="accForgotOtpBox" class="otp-verify-box" style="display:none;">
+                <div class="otp-verify-head">
+                  <span>Enter 6-Digit SMS OTP sent to <strong id="accForgotTarget"></strong></span>
+                  <button type="button" class="otp-link-btn" onclick="resetCustomerForgot('account')">Change Number</button>
+                </div>
+                <div class="otp-input-row">
+                  <input class="input-field otp-code-input" id="accForgotOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="• • • • • •" />
+                  <button type="button" class="btn btn-gold btn-sm" id="accForgotVerifyBtn" onclick="verifyCustomerForgotOtp('account')">Verify OTP</button>
+                </div>
+                <div class="otp-verify-foot">
+                  <span id="accForgotTimerText" style="color:var(--muted);">Verify OTP to unlock password reset.</span>
+                  <button type="button" class="otp-link-btn" id="accForgotResendBtn" onclick="sendCustomerForgotOtp('account', true)" disabled>Resend OTP</button>
+                </div>
+              </div>
+            </div>
+
+            <form id="accForgotResetForm" style="display:none;" onsubmit="submitCustomerResetPassword(event, 'account')">
+              <div class="form-group">
+                <label class="form-label" for="accForgotNewPass">New Password (min 6 chars) *</label>
+                <div class="pw-field-wrap">
+                  <input class="input-field pw-input" type="password" id="accForgotNewPass" required minlength="6" placeholder="Create a strong new password" autocomplete="new-password" oninput="updatePasswordStrengthUI('accForgotNewPass','accForgotStrength'); updatePasswordMatchUI('accForgotNewPass','accForgotConfirmPass','accForgotMatch')" />
+                  <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility('accForgotNewPass', this)" aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+                </div>
+                <div class="caps-warn" id="accForgotNewPassCapsWarn" style="display:none;">⚠ Caps Lock is ON</div>
+                <div id="accForgotStrength" class="pw-strength-wrap"></div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="accForgotConfirmPass">Confirm New Password *</label>
+                <div class="pw-field-wrap">
+                  <input class="input-field pw-input" type="password" id="accForgotConfirmPass" required minlength="6" placeholder="Re-enter new password" autocomplete="new-password" oninput="updatePasswordMatchUI('accForgotNewPass','accForgotConfirmPass','accForgotMatch')" />
+                  <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility('accForgotConfirmPass', this)" aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+                </div>
+                <div id="accForgotMatch" class="pw-match-note"></div>
+              </div>
+              <button type="submit" class="btn btn-gold" style="width:100%;">Update Password &amp; Sign In</button>
+            </form>
+          </div>
+
+          <!-- CREATE CUSTOMER ACCOUNT -->
           <form id="registerForm" style="display:none;" onsubmit="handleCustomerRegister(event)">
             <div class="form-group">
               <label class="form-label" for="regName">Full Name *</label>
-              <input class="input-field" id="regName" required placeholder="e.g., Sneha Deshmukh" />
+              <input class="input-field" id="regName" required placeholder="e.g., Sneha Deshmukh" autocomplete="name" />
             </div>
             <div class="form-group">
               <label class="form-label" for="regEmail">Email Address *</label>
-              <input class="input-field" type="email" id="regEmail" required placeholder="you@example.com" />
+              <input class="input-field" type="email" id="regEmail" required placeholder="you@example.com" autocomplete="email" />
             </div>
 
             <!-- One-Time Mobile OTP Verification Block -->
@@ -148,13 +218,26 @@
 
             <div class="form-group">
               <label class="form-label" for="regAddress">Delivery Address (City / Pin)</label>
-              <input class="input-field" id="regAddress" placeholder="Street, Area, Akola / City" />
+              <input class="input-field" id="regAddress" placeholder="Street, Area, Akola / City" autocomplete="street-address" />
             </div>
             <div class="form-group">
               <label class="form-label" for="regPass">Create Password *</label>
-              <input class="input-field" type="password" id="regPass" required minlength="6" placeholder="Minimum 6 characters" />
+              <div class="pw-field-wrap">
+                <input class="input-field pw-input" type="password" id="regPass" required minlength="6" placeholder="Minimum 6 characters" autocomplete="new-password" oninput="updatePasswordStrengthUI('regPass','regPassStrength'); updatePasswordMatchUI('regPass','regPassConfirm','regPassMatch')" />
+                <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility('regPass', this)" aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+              </div>
+              <div class="caps-warn" id="regPassCapsWarn" style="display:none;">⚠ Caps Lock is ON</div>
+              <div id="regPassStrength" class="pw-strength-wrap"></div>
             </div>
-            <button type="submit" class="btn btn-primary" id="accountCreateSubmitBtn" style="width:100%;">Verify Mobile OTP & Create Account</button>
+            <div class="form-group">
+              <label class="form-label" for="regPassConfirm">Confirm Password *</label>
+              <div class="pw-field-wrap">
+                <input class="input-field pw-input" type="password" id="regPassConfirm" required minlength="6" placeholder="Re-enter your password" autocomplete="new-password" oninput="updatePasswordMatchUI('regPass','regPassConfirm','regPassMatch')" />
+                <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility('regPassConfirm', this)" aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+              </div>
+              <div id="regPassMatch" class="pw-match-note"></div>
+            </div>
+            <button type="submit" class="btn btn-primary" id="accountCreateSubmitBtn" style="width:100%;">Verify Mobile OTP &amp; Create Account</button>
           </form>
         </div>
 
@@ -162,10 +245,10 @@
           <span class="eyebrow" style="color:var(--gold-light);">Member Privileges</span>
           <h2 style="font-family:var(--font-serif); font-size:1.95rem; color:#fff; margin-bottom:0.8rem;">Effortless Couture Shopping</h2>
           <ul style="padding-left:1.2rem; display:grid; gap:0.75rem; color:var(--text-soft); font-size:0.92rem;">
-            <li><strong>One-Time Mobile Verification:</strong> Verify your mobile once during signup for reliable WhatsApp order & courier updates—never asked again on future sign-ins.</li>
-            <li>Real-time order tracking synced directly with the Divine Ray Boutique Desk.</li>
-            <li>Instant downloadable Branded PDF Invoice & Atelier Fabric Care Card for every order.</li>
-            <li>Save favourite creations to your personal Wishlist across visits.</li>
+            <li><strong>One-Time Mobile Verification:</strong> Verify your mobile once during signup for reliable WhatsApp order updates and instant SMS password recovery—never asked again on routine sign-ins.</li>
+            <li><strong>Private Cloud Bag &amp; Wishlist:</strong> Your selections stay strictly private to your account across devices.</li>
+            <li><strong>Live Visual Order Tracking:</strong> Follow every stage from confirmation to Akola store pickup or courier delivery.</li>
+            <li><strong>Branded PDF Receipts:</strong> Download official invoices &amp; Atelier Fabric Care Cards anytime.</li>
             <li>Apply welcome code <strong style="color:var(--gold-light);">DIVINE10</strong> in your bag for 10% off.</li>
           </ul>
         </div>
@@ -180,27 +263,61 @@
           </div>
           <div style="display:flex; gap:0.7rem; flex-wrap:wrap;">
             <a class="btn btn-outline btn-sm" href="shop.html">Browse Collection</a>
-            <button class="btn btn-ghost btn-sm" onclick="logoutCustomer()">Sign Out</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="logoutCustomer()">Sign Out</button>
           </div>
         </div>
 
         <div class="tab-bar" id="custDashTabs">
-          <button class="tab-btn active" data-tab="orders" onclick="switchCustDashTab('orders', this)">My Orders</button>
-          <button class="tab-btn" data-tab="wishlist" onclick="switchCustDashTab('wishlist', this)">My Wishlist</button>
-          <button class="tab-btn" data-tab="profile" onclick="switchCustDashTab('profile', this)">Edit Profile</button>
+          <button type="button" class="tab-btn active" data-tab="orders" onclick="switchCustDashTab('orders', this)">My Orders</button>
+          <button type="button" class="tab-btn" data-tab="wishlist" onclick="switchCustDashTab('wishlist', this)">My Wishlist</button>
+          <button type="button" class="tab-btn" data-tab="profile" onclick="switchCustDashTab('profile', this)">Profile &amp; Security</button>
         </div>
 
         <div id="custTab-orders"></div>
         <div id="custTab-wishlist" style="display:none;"></div>
         <div id="custTab-profile" style="display:none;">
-          <div class="lux-card" style="max-width:560px;">
-            <h3 style="font-family:var(--font-serif); font-size:1.6rem; color:#fff; margin-bottom:1rem;">Update Contact & Address</h3>
-            <form onsubmit="saveCustomerProfile(event)">
-              <div class="form-group"><label class="form-label" for="profName">Full Name</label><input class="input-field" id="profName" required /></div>
-              <div class="form-group"><label class="form-label" for="profPhone">Verified Phone</label><input class="input-field" id="profPhone" required /></div>
-              <div class="form-group"><label class="form-label" for="profAddress">Default Delivery Address</label><textarea class="textarea-field" id="profAddress" rows="2"></textarea></div>
-              <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
-            </form>
+          <div class="grid-2">
+            <div class="lux-card">
+              <span class="eyebrow">Personal Details</span>
+              <h3 style="font-family:var(--font-serif); font-size:1.6rem; color:#fff; margin-bottom:1rem;">Update Contact &amp; Address</h3>
+              <form onsubmit="saveCustomerProfile(event)">
+                <div class="form-group"><label class="form-label" for="profName">Full Name</label><input class="input-field" id="profName" required /></div>
+                <div class="form-group"><label class="form-label" for="profPhone">Verified Phone</label><input class="input-field" id="profPhone" required /></div>
+                <div class="form-group"><label class="form-label" for="profAddress">Default Delivery Address</label><textarea class="textarea-field" id="profAddress" rows="2"></textarea></div>
+                <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+              </form>
+            </div>
+
+            <div class="lux-card">
+              <span class="eyebrow">Account Security</span>
+              <h3 style="font-family:var(--font-serif); font-size:1.6rem; color:#fff; margin-bottom:1rem;">Change Password</h3>
+              <form onsubmit="handleCustomerChangePassword(event)">
+                <div class="form-group">
+                  <label class="form-label" for="custCurPass">Current Password *</label>
+                  <div class="pw-field-wrap">
+                    <input class="input-field pw-input" type="password" id="custCurPass" required placeholder="Enter current password" autocomplete="current-password" />
+                    <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility('custCurPass', this)" aria-label="Show password"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="custNewPass">New Password (min 6 chars) *</label>
+                  <div class="pw-field-wrap">
+                    <input class="input-field pw-input" type="password" id="custNewPass" required minlength="6" placeholder="Create new password" autocomplete="new-password" oninput="updatePasswordStrengthUI('custNewPass','custChangePassStrength'); updatePasswordMatchUI('custNewPass','custConfirmPass','custChangePassMatch')" />
+                    <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility('custNewPass', this)" aria-label="Show password"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+                  </div>
+                  <div id="custChangePassStrength" class="pw-strength-wrap"></div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="custConfirmPass">Confirm New Password *</label>
+                  <div class="pw-field-wrap">
+                    <input class="input-field pw-input" type="password" id="custConfirmPass" required minlength="6" placeholder="Re-enter new password" autocomplete="new-password" oninput="updatePasswordMatchUI('custNewPass','custConfirmPass','custChangePassMatch')" />
+                    <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility('custConfirmPass', this)" aria-label="Show password"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+                  </div>
+                  <div id="custChangePassMatch" class="pw-match-note"></div>
+                </div>
+                <button type="submit" class="btn btn-gold btn-sm">Update Password</button>
+              </form>
+            </div>
           </div>
         </div>
       </div>

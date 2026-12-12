@@ -6,9 +6,7 @@ const API_CONFIG = {
   USE_BACKEND: true,
   BASE_URL: "https://divineray.pythonanywhere.com/api",
   INTERNAL_MAX_PRICE: 5000,
-  WHATSAPP_NUMBER: "917977990075",
-  ADMIN_EMAIL: "Bhagyashree.rane45@gmail.com",
-  ADMIN_PASS: "DivineAdmin@2026"
+  WHATSAPP_NUMBER: "917977990075"
 };
 
 const isCloudConfigured = () => API_CONFIG.USE_BACKEND && !API_CONFIG.BASE_URL.includes("YOUR_USERNAME");
@@ -102,23 +100,17 @@ try {
   localStorage.removeItem(STORAGE_KEYS.WISHLIST);
 } catch {}
 
-const _initialUser = loadLS(STORAGE_KEYS.USER, null);
+// Purge legacy placeholder demo account/orders from browser storage on upgrade
+const _rawUser = loadLS(STORAGE_KEYS.USER, null);
+const _initialUser = (_rawUser && String(_rawUser.email || "").toLowerCase() === "ananya.demo@example.com") ? null : _rawUser;
+if (!_initialUser && _rawUser) saveLS(STORAGE_KEYS.USER, null);
+const _cleanInitialOrders = (loadLS(STORAGE_KEYS.ORDERS, []) || []).filter(o => !(o.id === "DR-1042" && o.customerEmail === "ananya.demo@example.com"));
+const _cleanInitialCustomers = (loadLS(STORAGE_KEYS.CUSTOMERS, []) || []).filter(c => String(c.email || "").toLowerCase() !== "ananya.demo@example.com");
 
 let state = {
   products: normalizeProducts(loadLS(STORAGE_KEYS.PRODUCTS, null) || JSON.parse(JSON.stringify(DEFAULT_PRODUCTS))),
-  orders: loadLS(STORAGE_KEYS.ORDERS, [{
-    id: "DR-1042", date: new Date().toLocaleDateString("en-IN"),
-    customerName: "Ananya Deshmukh", customerEmail: "ananya.demo@example.com",
-    customerPhone: "9823011223", address: "Civil Lines, Akola",
-    deliveryMode: "Akola Store Pickup (Free)", paymentMode: "Pay at Akola Store",
-    items: [{ id: "DR-SAR-11", name: "Paithani", price: 4950, qty: 1 }],
-    subtotal: 4950, discount: 0, total: 4950, status: "Confirmed", policyAccepted: true
-  }]),
-  customers: loadLS(STORAGE_KEYS.CUSTOMERS, [{
-    name: "Ananya Deshmukh", email: "ananya.demo@example.com",
-    phone: "9823011223", address: "Civil Lines, Akola",
-    password: "demo123", joined: new Date().toLocaleDateString("en-IN")
-  }]),
+  orders: _cleanInitialOrders,
+  customers: _cleanInitialCustomers,
   bookings: loadLS(STORAGE_KEYS.BOOKINGS, []),
   reviews: loadLS(STORAGE_KEYS.REVIEWS, []),
   activeUser: _initialUser,
@@ -1946,43 +1938,55 @@ function switchCartAuthMode(mode) {
 
 async function handleCartInlineLogin(e) {
   e.preventDefault();
-  const email = document.getElementById("cartLoginEmail").value.trim().toLowerCase();
-  const password = document.getElementById("cartLoginPass").value;
-  let loggedUser = null, cloudCart = null, cloudWish = null;
+  const email = (document.getElementById("cartLoginEmail")?.value || "").trim().toLowerCase();
+  const password = document.getElementById("cartLoginPass")?.value || "";
+  if (!email || !password) {
+    showToast("Please enter both email and password.");
+    return;
+  }
 
   const cloudRes = await apiRequest("/customers/login", "POST", { email, password });
   if (cloudRes && cloudRes.user) {
-    loggedUser = cloudRes.user;
-    cloudCart = cloudRes.cart;
-    cloudWish = cloudRes.wishlist;
-  } else if (cloudRes?._error) {
-    showToast("Invalid credentials. Try creating a new account or Demo Login.");
+    state.activeUser = cloudRes.user;
+    saveLS(STORAGE_KEYS.USER, cloudRes.user);
+    state.cartAuthPromptOpen = false;
+    await activateCustomerBagOnSignIn(cloudRes.user, cloudRes.cart, cloudRes.wishlist);
+    renderSiteHeader();
+    showToast(`Signed in as ${cloudRes.user.name} — ready to checkout!`);
+    renderCart();
+    if (state.currentPage === "account") { renderAccountView(); syncCustomerOrders(); }
     return;
-  } else {
-    const found = state.customers.find(c => c.email === email && c.password === password);
-    if (!found) { showToast("Invalid credentials. Try Demo Login or Create Account."); return; }
-    loggedUser = found;
   }
-
-  state.activeUser = loggedUser;
-  saveLS(STORAGE_KEYS.USER, loggedUser);
-  state.cartAuthPromptOpen = false;
-  await activateCustomerBagOnSignIn(loggedUser, cloudCart, cloudWish);
-  renderSiteHeader();
-  showToast(`Signed in as ${loggedUser.name} — ready to checkout!`);
-  renderCart();
-  if (state.currentPage === "account") { renderAccountView(); syncCustomerOrders(); }
+  if (cloudRes?._error) {
+    showToast(cloudRes._error);
+    return;
+  }
+  showToast("Unable to reach the sign-in server. Please check your connection and try again.");
 }
 
 async function handleCartInlineRegister(e) {
   e.preventDefault();
-  const email = document.getElementById("cartRegEmail").value.trim().toLowerCase();
-  const phone10 = normalizeIndianPhone(document.getElementById("cartRegPhone").value);
+  const email = (document.getElementById("cartRegEmail")?.value || "").trim().toLowerCase();
+  const phone10 = normalizeIndianPhone(document.getElementById("cartRegPhone")?.value);
+  const password = document.getElementById("cartRegPass")?.value || "";
+  const confirmPass = document.getElementById("cartRegPassConfirm")?.value || "";
+
   if (!phone10) {
     showToast("Please enter a valid 10-digit Indian mobile number.");
     document.getElementById("cartRegPhone")?.focus();
     return;
   }
+  if (password.length < 6) {
+    showToast("Password must be at least 6 characters long.");
+    document.getElementById("cartRegPass")?.focus();
+    return;
+  }
+  if (password !== confirmPass) {
+    showToast("Passwords do not match. Please re-enter.");
+    document.getElementById("cartRegPassConfirm")?.focus();
+    return;
+  }
+
   const otp = otpState.cart;
   if (!otp.verified || otp.phone !== phone10) {
     if (!otp.otpSent) {
@@ -2001,7 +2005,7 @@ async function handleCartInlineRegister(e) {
     phoneVerified: true,
     firebaseIdToken: otp.idToken,
     address: document.getElementById("cartRegAddress").value.trim(),
-    password: document.getElementById("cartRegPass").value,
+    password,
     joined: new Date().toLocaleDateString("en-IN"),
     cart: state.cart,
     wishlist: state.wishlist
@@ -2016,37 +2020,21 @@ async function handleCartInlineRegister(e) {
     showToast(cloudRes._error);
     return;
   }
-  if (!cloudRes && state.customers.some(c => c.email === email || normalizeIndianPhone(c.phone) === phone10)) {
-    showToast("Email or mobile already registered. Switching to Sign In.");
-    switchCartAuthMode("login");
+  if (!cloudRes) {
+    showToast("Unable to connect to the registration server. Please try again.");
     return;
   }
 
-  const savedUser = cloudRes?.user || { ...user, firebaseIdToken: undefined };
-  state.customers.unshift(savedUser);
+  const savedUser = cloudRes.user || { ...user, password: "", firebaseIdToken: undefined };
   state.activeUser = savedUser;
-  saveLS(STORAGE_KEYS.CUSTOMERS, state.customers);
   saveLS(STORAGE_KEYS.USER, savedUser);
   resetSignupOtp("cart", false);
   state.cartAuthPromptOpen = false;
-  await activateCustomerBagOnSignIn(savedUser, cloudRes?.cart, cloudRes?.wishlist);
+  await activateCustomerBagOnSignIn(savedUser, cloudRes.cart, cloudRes.wishlist);
   renderSiteHeader();
   showToast(`Account verified & created! Welcome, ${savedUser.name}.`);
   renderCart();
   if (state.currentPage === "account") renderAccountView();
-}
-
-async function handleCartDemoLogin() {
-  const demo = state.customers[0];
-  if (!demo) return;
-  state.activeUser = demo;
-  saveLS(STORAGE_KEYS.USER, demo);
-  state.cartAuthPromptOpen = false;
-  await activateCustomerBagOnSignIn(demo);
-  renderSiteHeader();
-  showToast(`Signed in as ${demo.name} — checkout unlocked!`);
-  renderCart();
-  if (state.currentPage === "account") { renderAccountView(); syncCustomerOrders(); }
 }
 
 function renderCart() {
@@ -2114,14 +2102,58 @@ function renderCart() {
             </div>
             ${state.cartAuthMode === "login"
               ? `<form onsubmit="handleCartInlineLogin(event)">
-                   <div class="form-group"><input class="input-field" type="email" id="cartLoginEmail" required placeholder="Email Address *" /></div>
-                   <div class="form-group"><input class="input-field" type="password" id="cartLoginPass" required placeholder="Password *" /></div>
-                   <button type="submit" class="btn btn-gold btn-sm" style="width:100%; margin-bottom:0.5rem;">Sign In & Continue</button>
-                   <button type="button" class="btn btn-outline btn-sm" style="width:100%;" onclick="handleCartDemoLogin()">1-Click Demo Customer Login</button>
+                   <div class="form-group"><input class="input-field" type="email" id="cartLoginEmail" required placeholder="Email Address *" autocomplete="email" /></div>
+                   <div class="form-group">
+                     ${passwordInputHTML("cartLoginPass", "Password *", "current-password")}
+                     <div style="display:flex; justify-content:flex-end; margin-top:0.35rem;">
+                       <button type="button" class="auth-text-link" onclick="switchCartAuthMode('forgot')">Forgot Password?</button>
+                     </div>
+                   </div>
+                   <button type="submit" class="btn btn-gold btn-sm" style="width:100%;">Sign In & Continue</button>
                  </form>`
+              : state.cartAuthMode === "forgot"
+              ? `<div class="forgot-panel">
+                   <div class="forgot-panel-head">
+                     <span>Reset Password via Registered Mobile</span>
+                     <button type="button" class="auth-text-link" onclick="switchCartAuthMode('login')">← Back to Sign In</button>
+                   </div>
+                   <div class="form-group">
+                     <div class="phone-otp-row">
+                       <span class="phone-prefix">+91</span>
+                       <input class="input-field" id="cartForgotPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="Registered 10-Digit Mobile *" oninput="onForgotPhoneInput('cart', this.value)" />
+                       <button type="button" class="btn btn-outline btn-sm otp-send-btn" id="cartForgotSendBtn" onclick="sendCustomerForgotOtp('cart')">Send OTP</button>
+                     </div>
+                     <div id="cartForgotStatus"></div>
+                     <div id="cartForgotOtpBox" class="otp-verify-box" style="display:none;">
+                       <div class="otp-verify-head">
+                         <span>SMS OTP for <strong id="cartForgotTarget"></strong></span>
+                         <button type="button" class="otp-link-btn" onclick="resetCustomerForgot('cart')">Change</button>
+                       </div>
+                       <div class="otp-input-row">
+                         <input class="input-field otp-code-input" id="cartForgotOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="• • • • • •" />
+                         <button type="button" class="btn btn-gold btn-sm" id="cartForgotVerifyBtn" onclick="verifyCustomerForgotOtp('cart')">Verify</button>
+                       </div>
+                       <div class="otp-verify-foot">
+                         <span id="cartForgotTimerText" style="color:var(--muted);">Verify to set a new password.</span>
+                         <button type="button" class="otp-link-btn" id="cartForgotResendBtn" onclick="sendCustomerForgotOtp('cart', true)" disabled>Resend OTP</button>
+                       </div>
+                     </div>
+                   </div>
+                   <form id="cartForgotResetForm" style="display:none;" onsubmit="submitCustomerResetPassword(event, 'cart')">
+                     <div class="form-group">
+                       ${passwordInputHTML("cartForgotNewPass", "New Password (min 6 chars) *", "new-password", "updatePasswordStrengthUI('cartForgotNewPass','cartForgotStrength'); updatePasswordMatchUI('cartForgotNewPass','cartForgotConfirmPass','cartForgotMatch')")}
+                       <div id="cartForgotStrength" class="pw-strength-wrap"></div>
+                     </div>
+                     <div class="form-group">
+                       ${passwordInputHTML("cartForgotConfirmPass", "Confirm New Password *", "new-password", "updatePasswordMatchUI('cartForgotNewPass','cartForgotConfirmPass','cartForgotMatch')")}
+                       <div id="cartForgotMatch" class="pw-match-note"></div>
+                     </div>
+                     <button type="submit" class="btn btn-gold btn-sm" style="width:100%;">Update Password & Sign In</button>
+                   </form>
+                 </div>`
               : `<form onsubmit="handleCartInlineRegister(event)">
-                   <div class="form-group"><input class="input-field" id="cartRegName" required placeholder="Full Name *" /></div>
-                   <div class="form-group"><input class="input-field" type="email" id="cartRegEmail" required placeholder="Email Address *" /></div>
+                   <div class="form-group"><input class="input-field" id="cartRegName" required placeholder="Full Name *" autocomplete="name" /></div>
+                   <div class="form-group"><input class="input-field" type="email" id="cartRegEmail" required placeholder="Email Address *" autocomplete="email" /></div>
                    <div class="form-group">
                      <div class="phone-otp-row">
                        <span class="phone-prefix">+91</span>
@@ -2144,8 +2176,15 @@ function renderCart() {
                        </div>
                      </div>
                    </div>
-                   <div class="form-group"><input class="input-field" id="cartRegAddress" placeholder="Delivery Address (Akola / City)" /></div>
-                   <div class="form-group"><input class="input-field" type="password" id="cartRegPass" required minlength="6" placeholder="Create Password (min 6 chars) *" /></div>
+                   <div class="form-group"><input class="input-field" id="cartRegAddress" placeholder="Delivery Address (Akola / City)" autocomplete="street-address" /></div>
+                   <div class="form-group">
+                     ${passwordInputHTML("cartRegPass", "Create Password (min 6 chars) *", "new-password", "updatePasswordStrengthUI('cartRegPass','cartRegStrength'); updatePasswordMatchUI('cartRegPass','cartRegPassConfirm','cartRegMatch')")}
+                     <div id="cartRegStrength" class="pw-strength-wrap"></div>
+                   </div>
+                   <div class="form-group">
+                     ${passwordInputHTML("cartRegPassConfirm", "Confirm Password *", "new-password", "updatePasswordMatchUI('cartRegPass','cartRegPassConfirm','cartRegMatch')")}
+                     <div id="cartRegMatch" class="pw-match-note"></div>
+                   </div>
                    <button type="submit" class="btn btn-gold btn-sm" id="cartCreateSubmitBtn" style="width:100%;">Verify Mobile OTP & Checkout</button>
                  </form>`}
           </div>`
@@ -2195,6 +2234,10 @@ function renderCart() {
   if (!state.activeUser && state.cartAuthPromptOpen && state.cartAuthMode === "register") {
     syncOtpUI("cart");
   }
+  if (!state.activeUser && state.cartAuthPromptOpen && state.cartAuthMode === "forgot") {
+    syncCustomerForgotUI("cart");
+  }
+  enhancePasswordInputs(document.getElementById("cartDrawer"));
 }
 
 let _razorpaySdkPromise = null;
@@ -2488,20 +2531,38 @@ function switchAuthTab(tab) {
   document.getElementById("tabRegBtn")?.classList.toggle("active", tab === "register");
   const lf = document.getElementById("loginForm");
   const rf = document.getElementById("registerForm");
+  const ff = document.getElementById("forgotPanel");
   if (lf) lf.style.display = tab === "login" ? "block" : "none";
   if (rf) rf.style.display = tab === "register" ? "block" : "none";
+  if (ff) ff.style.display = tab === "forgot" ? "block" : "none";
   if (tab === "register") syncOtpUI("account");
+  if (tab === "forgot") syncCustomerForgotUI("account");
 }
 
 async function handleCustomerRegister(e) {
   e.preventDefault();
-  const email = document.getElementById("regEmail").value.trim().toLowerCase();
-  const phone10 = normalizeIndianPhone(document.getElementById("regPhone").value);
+  const email = (document.getElementById("regEmail")?.value || "").trim().toLowerCase();
+  const phone10 = normalizeIndianPhone(document.getElementById("regPhone")?.value);
+  const password = document.getElementById("regPass")?.value || "";
+  const confirmEl = document.getElementById("regPassConfirm");
+  const confirmPass = confirmEl ? confirmEl.value : password;
+
   if (!phone10) {
     showToast("Please enter a valid 10-digit Indian mobile number.");
     document.getElementById("regPhone")?.focus();
     return;
   }
+  if (password.length < 6) {
+    showToast("Password must be at least 6 characters long.");
+    document.getElementById("regPass")?.focus();
+    return;
+  }
+  if (confirmEl && password !== confirmPass) {
+    showToast("Passwords do not match. Please verify.");
+    confirmEl.focus();
+    return;
+  }
+
   const otp = otpState.account;
   if (!otp.verified || otp.phone !== phone10) {
     if (!otp.otpSent) {
@@ -2520,7 +2581,7 @@ async function handleCustomerRegister(e) {
     phoneVerified: true,
     firebaseIdToken: otp.idToken,
     address: document.getElementById("regAddress").value.trim(),
-    password: document.getElementById("regPass").value,
+    password,
     joined: new Date().toLocaleDateString("en-IN"),
     cart: state.cart,
     wishlist: state.wishlist
@@ -2535,19 +2596,16 @@ async function handleCustomerRegister(e) {
     showToast(cloudRes._error);
     return;
   }
-  if (!cloudRes && state.customers.some(c => c.email === email || normalizeIndianPhone(c.phone) === phone10)) {
-    showToast("Email or mobile already registered. Please Sign In.");
-    switchAuthTab("login");
+  if (!cloudRes) {
+    showToast("Unable to connect to the registration server. Please try again.");
     return;
   }
 
-  const savedUser = cloudRes?.user || { ...user, firebaseIdToken: undefined };
-  state.customers.unshift(savedUser);
+  const savedUser = cloudRes.user || { ...user, password: "", firebaseIdToken: undefined };
   state.activeUser = savedUser;
-  saveLS(STORAGE_KEYS.CUSTOMERS, state.customers);
   saveLS(STORAGE_KEYS.USER, savedUser);
   resetSignupOtp("account", false);
-  await activateCustomerBagOnSignIn(savedUser, cloudRes?.cart, cloudRes?.wishlist);
+  await activateCustomerBagOnSignIn(savedUser, cloudRes.cart, cloudRes.wishlist);
   renderSiteHeader();
   showToast(`Mobile verified & account created! Welcome, ${savedUser.name}.`);
   renderAccountView();
@@ -2555,37 +2613,63 @@ async function handleCustomerRegister(e) {
 
 async function handleCustomerLogin(e) {
   e.preventDefault();
-  const email = document.getElementById("loginEmail").value.trim().toLowerCase();
-  const password = document.getElementById("loginPass").value;
-  let cloudCart = null, cloudWish = null;
+  const email = (document.getElementById("loginEmail")?.value || "").trim().toLowerCase();
+  const password = document.getElementById("loginPass")?.value || "";
+  if (!email || !password) {
+    showToast("Please enter your email and password.");
+    return;
+  }
   const cloudRes = await apiRequest("/customers/login", "POST", { email, password });
   if (cloudRes && cloudRes.user) {
     state.activeUser = cloudRes.user;
-    cloudCart = cloudRes.cart;
-    cloudWish = cloudRes.wishlist;
-  } else if (cloudRes?._error) {
-    showToast("Invalid credentials."); return;
-  } else {
-    const found = state.customers.find(c => c.email === email && c.password === password);
-    if (!found) { showToast("Invalid credentials. Try Demo Login or Create Account."); return; }
-    state.activeUser = found;
+    saveLS(STORAGE_KEYS.USER, state.activeUser);
+    await activateCustomerBagOnSignIn(state.activeUser, cloudRes.cart, cloudRes.wishlist);
+    renderSiteHeader();
+    showToast(`Signed in as ${state.activeUser.name}`);
+    renderAccountView();
+    syncCustomerOrders();
+    return;
   }
-  saveLS(STORAGE_KEYS.USER, state.activeUser);
-  await activateCustomerBagOnSignIn(state.activeUser, cloudCart, cloudWish);
-  renderSiteHeader();
-  showToast(`Signed in as ${state.activeUser.name}`);
-  renderAccountView();
-  syncCustomerOrders();
+  if (cloudRes?._error) {
+    showToast(cloudRes._error);
+    return;
+  }
+  showToast("Unable to reach the sign-in server. Please try again.");
 }
 
-async function demoCustomerLogin() {
-  state.activeUser = state.customers[0];
-  saveLS(STORAGE_KEYS.USER, state.activeUser);
-  await activateCustomerBagOnSignIn(state.activeUser);
-  renderSiteHeader();
-  showToast(`Demo signed in as ${state.activeUser.name}`);
-  renderAccountView();
-  syncCustomerOrders();
+function demoCustomerLogin() {
+  showToast("Demo login has been removed for live store security.");
+}
+
+async function handleCustomerChangePassword(e) {
+  e.preventDefault();
+  if (!state.activeUser?.email) return;
+  const currentPassword = document.getElementById("custCurPass")?.value || "";
+  const newPassword = document.getElementById("custNewPass")?.value || "";
+  const confirmPassword = document.getElementById("custConfirmPass")?.value || "";
+  if (newPassword.length < 6) {
+    showToast("New password must be at least 6 characters.");
+    return;
+  }
+  if (newPassword !== confirmPassword) {
+    showToast("New passwords do not match.");
+    return;
+  }
+  const res = await apiRequest("/customers/change-password", "POST", {
+    email: state.activeUser.email,
+    currentPassword,
+    newPassword
+  });
+  if (res && res.ok) {
+    e.target.reset();
+    const sEl = document.getElementById("custChangePassStrength");
+    const mEl = document.getElementById("custChangePassMatch");
+    if (sEl) sEl.innerHTML = "";
+    if (mEl) mEl.innerHTML = "";
+    showToast("Password updated securely ✓");
+  } else {
+    showToast(res?._error || "Could not update password. Check your current password.");
+  }
 }
 
 function logoutCustomer() {
@@ -2639,23 +2723,28 @@ function renderAccountView() {
 
   const myOrders = state.orders.filter(o => o.customerEmail === state.activeUser.email);
   document.getElementById("custTab-orders").innerHTML = myOrders.length
-    ? `<div class="table-wrap"><table>
-        <thead><tr><th>Order ID</th><th>Date</th><th>Items</th><th>Total</th><th>Status</th><th>Receipt</th></tr></thead>
-        <tbody>
-          ${myOrders.map(o => `
-            <tr>
-              <td><strong style="color:var(--gold-light);">${escapeHTML(o.id)}</strong></td>
-              <td>${escapeHTML(o.date)}</td>
-              <td>${o.items.map(i => `${escapeHTML(i.name)} ×${i.qty}`).join("<br>")}</td>
-              <td>
-                <strong>₹${Number(o.total).toLocaleString("en-IN")}</strong><br>
-                <span class="pay-badge ${o.paymentStatus === "Paid" ? "pay-paid" : "pay-unpaid"}">${o.paymentStatus === "Paid" ? "✓ Paid" : "Unpaid"}</span>
-              </td>
-              <td><span class="status-badge st-${o.status}">${o.status}</span></td>
-              <td><button class="btn btn-outline btn-sm" onclick="generateOrderInvoicePDF('${o.id}')">📄 PDF</button></td>
-            </tr>`).join("")}
-        </tbody>
-      </table></div>`
+    ? `<div style="display:grid; gap:1rem;">
+        ${myOrders.map(o => `
+          <div class="lux-card order-history-card">
+            <div class="order-history-head">
+              <div>
+                <strong style="color:var(--gold-light); font-size:1.05rem;">${escapeHTML(o.id)}</strong>
+                <span style="color:var(--muted); font-size:0.8rem; margin-left:0.5rem;">• ${escapeHTML(o.date)}</span>
+                <div style="font-size:0.78rem; color:var(--text-soft); margin-top:0.2rem;">${escapeHTML(o.deliveryMode || "")}</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+                <span class="pay-badge ${o.paymentStatus === "Paid" ? "pay-paid" : "pay-unpaid"}">${o.paymentStatus === "Paid" ? "✓ Paid Online" : escapeHTML(o.paymentMode || "Unpaid")}</span>
+                <span class="status-badge st-${o.status}">${escapeHTML(o.status)}</span>
+                <button class="btn btn-outline btn-sm" onclick="generateOrderInvoicePDF('${o.id}')">📄 Receipt PDF</button>
+              </div>
+            </div>
+            <div class="order-history-items">
+              ${(o.items || []).map(i => `<div class="order-history-line"><span>${escapeHTML(i.name)} × ${i.qty}</span><strong>₹${(Number(i.price) * Number(i.qty)).toLocaleString("en-IN")}</strong></div>`).join("")}
+              <div class="order-history-total"><span>Total Payable</span><strong>₹${Number(o.total).toLocaleString("en-IN")}</strong></div>
+            </div>
+            ${renderOrderTimelineHTML(o.status)}
+          </div>`).join("")}
+      </div>`
     : `<div class="lux-card">No orders placed yet under this account. <a href="shop.html" style="color:var(--gold-light); font-weight:600; text-decoration:underline;">Explore our Signature Collection →</a></div>`;
 
   const wishedProds = state.products.filter(p => state.wishlist.includes(p.id));
@@ -2682,37 +2771,66 @@ async function saveCustomerProfile(e) {
 /* =====================================================================
    ENTERPRISE ADMIN DESK PAGE (admin.html)
 ===================================================================== */
-async function performAdminAuth(email, password) {
-  if (isCloudConfigured()) {
-    const res = await apiRequest("/admin/login", "POST", { email, password });
-    if (res && res.token) {
-      state.adminToken = res.token;
-      saveLS(STORAGE_KEYS.ADMIN_TOKEN, res.token);
-      state.isAdmin = true;
-      saveLS(STORAGE_KEYS.ADMIN, true);
-      showToast("Admin Desk unlocked (Live Cloud Sync)");
-      renderAdminView(true);
-      return;
-    }
-    if (res?._error) { showToast("Invalid Admin credentials"); return; }
+function clearAdminLoginForm() {
+  const emailInp = document.getElementById("admEmail");
+  const passInp = document.getElementById("admPass");
+  if (emailInp) {
+    emailInp.value = "";
+    emailInp.removeAttribute("value");
+    emailInp.setAttribute("autocomplete", "off");
   }
-  if (email.toLowerCase() === API_CONFIG.ADMIN_EMAIL.toLowerCase() && password === API_CONFIG.ADMIN_PASS) {
+  if (passInp) {
+    passInp.value = "";
+    passInp.removeAttribute("value");
+    passInp.setAttribute("autocomplete", "new-password");
+  }
+  document.querySelectorAll('button[onclick*="demoAdminLogin"]').forEach(btn => btn.remove());
+}
+
+async function performAdminAuth(email, password) {
+  if (!email || !password) {
+    showToast("Please enter both Admin Email and Passcode.");
+    return;
+  }
+  if (!isCloudConfigured()) {
+    showToast("Admin authentication requires the live backend server.");
+    return;
+  }
+  const res = await apiRequest("/admin/login", "POST", { email, password });
+  if (res && res.token) {
+    state.adminToken = res.token;
+    saveLS(STORAGE_KEYS.ADMIN_TOKEN, res.token);
     state.isAdmin = true;
     saveLS(STORAGE_KEYS.ADMIN, true);
-    showToast("Admin Desk unlocked");
-    renderAdminView(false);
-  } else showToast("Invalid Admin credentials");
+    clearAdminLoginForm();
+    showToast("Admin Desk unlocked (Live Cloud Sync)");
+    renderAdminView(true);
+    return;
+  }
+  if (res === null) {
+    showToast("Could not reach the authentication server. Please try again.");
+    return;
+  }
+  showToast("Invalid Admin credentials");
 }
 
 function handleAdminLogin(e) {
   e.preventDefault();
-  performAdminAuth(document.getElementById("admEmail").value.trim(), document.getElementById("admPass").value);
+  performAdminAuth(
+    (document.getElementById("admEmail")?.value || "").trim(),
+    document.getElementById("admPass")?.value || ""
+  );
 }
-function demoAdminLogin() { performAdminAuth(API_CONFIG.ADMIN_EMAIL, API_CONFIG.ADMIN_PASS); }
-function logoutAdmin() {
+function demoAdminLogin() {
+  showToast("Demo Admin Login is disabled for security.");
+}
+function logoutAdmin(isAutoLock = false) {
+  stopAdminIdleWatcher();
   state.isAdmin = false; state.adminToken = "";
   saveLS(STORAGE_KEYS.ADMIN, false); saveLS(STORAGE_KEYS.ADMIN_TOKEN, "");
-  showToast("Admin Desk locked");
+  clearAdminLoginForm();
+  closeAllOverlays();
+  showToast(isAutoLock ? "Admin Desk auto-locked after 30 minutes of inactivity 🔒" : "Admin Desk locked");
   renderAdminView(false);
 }
 
@@ -2730,9 +2848,19 @@ function renderAdminView(fetchCloud = false) {
   const dashView = document.getElementById("adminDashView");
   if (!loginView || !dashView) return;
 
+  // Require a valid backend token for admin access
+  if (state.isAdmin && isCloudConfigured() && !state.adminToken) {
+    state.isAdmin = false;
+    saveLS(STORAGE_KEYS.ADMIN, false);
+  }
   loginView.style.display = state.isAdmin ? "none" : "block";
   dashView.style.display = state.isAdmin ? "block" : "none";
-  if (!state.isAdmin) return;
+  if (!state.isAdmin) {
+    stopAdminIdleWatcher();
+    clearAdminLoginForm();
+    return;
+  }
+  startAdminIdleWatcher();
 
   updateCloudBadge();
   if (fetchCloud && isCloudConfigured() && state.adminToken) syncAdminDashboardFromCloud(true);
@@ -3275,6 +3403,666 @@ function showToast(msg) {
   setTimeout(() => el.remove(), 3400);
 }
 
+
+/* =====================================================================
+   PRO AUTH SUITE: PASSWORD EYE TOGGLE, STRENGTH METER, CAPS LOCK,
+   CUSTOMER & ADMIN FORGOT PASSWORD (SMS OTP), CHANGE PASSWORD,
+   ORDER TIMELINE & 30-MIN ADMIN AUTO-LOCK
+===================================================================== */
+const EYE_OPEN_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
+const EYE_OFF_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94"></path><path d="M9.9 4.24A10.94 10.94 0 0 1 12 5c7 0 11 7 11 7a21.8 21.8 0 0 1-3.16 4.19"></path><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`;
+
+function passwordInputHTML(id, placeholder, autocomplete = "current-password", oninputExpr = "") {
+  const onInpAttr = oninputExpr ? ` oninput="${oninputExpr}"` : "";
+  return `
+    <div class="pw-field-wrap">
+      <input class="input-field pw-input" type="password" id="${id}" required placeholder="${placeholder}" autocomplete="${autocomplete}"${onInpAttr} />
+      <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility('${id}', this)" aria-label="Show password" title="Show password">${EYE_OPEN_SVG}</button>
+    </div>
+    <div class="caps-warn" id="${id}CapsWarn" style="display:none;">⚠ Caps Lock is ON</div>
+  `;
+}
+
+function togglePasswordVisibility(inputId, btn) {
+  const inp = document.getElementById(inputId);
+  if (!inp) return;
+  const showing = inp.type === "text";
+  inp.type = showing ? "password" : "text";
+  if (btn) {
+    btn.innerHTML = showing ? EYE_OPEN_SVG : EYE_OFF_SVG;
+    btn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+    btn.setAttribute("title", showing ? "Show password" : "Hide password");
+    btn.classList.toggle("active", !showing);
+  }
+  inp.focus();
+}
+
+function bindCapsLockDetector(inp) {
+  if (!inp || inp.dataset.capsBound) return;
+  inp.dataset.capsBound = "1";
+  const handler = (ev) => {
+    if (typeof ev.getModifierState !== "function") return;
+    const isCaps = ev.getModifierState("CapsLock");
+    const warn = document.getElementById(`${inp.id}CapsWarn`) || inp.closest(".form-group")?.querySelector(".caps-warn");
+    if (warn) warn.style.display = isCaps ? "block" : "none";
+  };
+  inp.addEventListener("keyup", handler);
+  inp.addEventListener("keydown", handler);
+  inp.addEventListener("blur", () => {
+    const warn = document.getElementById(`${inp.id}CapsWarn`) || inp.closest(".form-group")?.querySelector(".caps-warn");
+    if (warn) warn.style.display = "none";
+  });
+}
+
+function enhancePasswordInputs(root = document) {
+  const container = root || document;
+  container.querySelectorAll('input[type="password"]').forEach(inp => {
+    bindCapsLockDetector(inp);
+    if (inp.closest(".pw-field-wrap")) return;
+    const wrap = document.createElement("div");
+    wrap.className = "pw-field-wrap";
+    inp.parentNode.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+    inp.classList.add("pw-input");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "pw-toggle-btn";
+    btn.setAttribute("aria-label", "Show password");
+    btn.setAttribute("title", "Show password");
+    btn.innerHTML = EYE_OPEN_SVG;
+    btn.addEventListener("click", () => togglePasswordVisibility(inp.id, btn));
+    wrap.appendChild(btn);
+    if (!document.getElementById(`${inp.id}CapsWarn`)) {
+      const warn = document.createElement("div");
+      warn.className = "caps-warn";
+      warn.id = `${inp.id}CapsWarn`;
+      warn.style.display = "none";
+      warn.textContent = "⚠ Caps Lock is ON";
+      wrap.insertAdjacentElement("afterend", warn);
+    }
+  });
+}
+
+function evaluatePasswordStrength(pw) {
+  const s = String(pw || "");
+  if (!s) return { score: 0, label: "", cls: "", hint: "" };
+  let score = 0;
+  if (s.length >= 6) score++;
+  if (s.length >= 8) score++;
+  if (/[A-Z]/.test(s) && /[a-z]/.test(s)) score++;
+  if (/\d/.test(s)) score++;
+  if (/[^A-Za-z0-9]/.test(s)) score++;
+  if (score <= 2) return { score: 1, label: "Weak", cls: "weak", hint: "Add uppercase letters, numbers & a symbol (8+ chars)." };
+  if (score === 3) return { score: 2, label: "Fair", cls: "fair", hint: "Good start — add a number or special symbol." };
+  if (score === 4) return { score: 3, label: "Good", cls: "good", hint: "Strong password." };
+  return { score: 4, label: "Strong", cls: "strong", hint: "Excellent luxury-grade security." };
+}
+
+function updatePasswordStrengthUI(inputId, targetId) {
+  const pw = document.getElementById(inputId)?.value || "";
+  const box = document.getElementById(targetId);
+  if (!box) return;
+  if (!pw) { box.innerHTML = ""; return; }
+  const res = evaluatePasswordStrength(pw);
+  box.innerHTML = `
+    <div class="pw-strength-bars">
+      ${[1, 2, 3, 4].map(n => `<span class="pw-bar ${n <= res.score ? res.cls : ""}"></span>`).join("")}
+    </div>
+    <div class="pw-strength-meta">
+      <strong class="pw-lbl-${res.cls}">${res.label}</strong>
+      <span>${res.hint}</span>
+    </div>
+  `;
+}
+
+function updatePasswordMatchUI(passId, confirmId, targetId) {
+  const p1 = document.getElementById(passId)?.value || "";
+  const p2 = document.getElementById(confirmId)?.value || "";
+  const box = document.getElementById(targetId);
+  if (!box) return;
+  if (!p2) { box.innerHTML = ""; return; }
+  if (p1 === p2) {
+    box.innerHTML = `<span style="color:#9CF2C4;">✓ Passwords match</span>`;
+  } else {
+    box.innerHTML = `<span style="color:#FFB3BA;">✕ Passwords do not match</span>`;
+  }
+}
+
+function renderOrderTimelineHTML(status) {
+  if (status === "Cancelled") {
+    return `<div class="order-timeline-cancelled">✕ Order Cancelled • Contact WhatsApp +91 79779 90075 for assistance.</div>`;
+  }
+  const steps = ["Pending", "Confirmed", "Packed", "Dispatched", "Delivered"];
+  const idx = Math.max(0, steps.indexOf(status));
+  return `
+    <div class="order-timeline" aria-label="Order progress: ${escapeHTML(status)}">
+      ${steps.map((step, i) => `
+        <div class="ot-step ${i < idx ? "done" : i === idx ? "current" : ""}">
+          <span class="ot-dot">${i <= idx ? "✓" : i + 1}</span>
+          <span class="ot-label">${step}</span>
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+/* ---------- CUSTOMER FORGOT PASSWORD (SMS OTP VIA FIREBASE) ---------- */
+const customerForgotState = {
+  account: { phone: "", maskedEmail: "", otpSent: false, verified: false, idToken: "", confirmationResult: null, resendUntil: 0, timerId: null },
+  cart:    { phone: "", maskedEmail: "", otpSent: false, verified: false, idToken: "", confirmationResult: null, resendUntil: 0, timerId: null }
+};
+
+function getCustomerForgotIds(ctx) {
+  const p = ctx === "cart" ? "cartForgot" : "accForgot";
+  return {
+    phoneId: `${p}Phone`,
+    sendBtnId: `${p}SendBtn`,
+    statusId: `${p}Status`,
+    otpBoxId: `${p}OtpBox`,
+    targetId: `${p}Target`,
+    codeId: `${p}OtpCode`,
+    verifyBtnId: `${p}VerifyBtn`,
+    timerId: `${p}TimerText`,
+    resendBtnId: `${p}ResendBtn`,
+    resetFormId: `${p}ResetForm`,
+    newPassId: `${p}NewPass`,
+    confirmPassId: `${p}ConfirmPass`
+  };
+}
+
+function onForgotPhoneInput(ctx, rawVal) {
+  const digits = String(rawVal || "").replace(/\D/g, "").slice(0, 10);
+  const ids = getCustomerForgotIds(ctx);
+  const inp = document.getElementById(ids.phoneId);
+  if (inp && inp.value !== digits) inp.value = digits;
+}
+
+function startForgotResendTimer(st, timerElId, resendBtnId, seconds = 60) {
+  if (st.timerId) clearInterval(st.timerId);
+  st.resendUntil = Date.now() + seconds * 1000;
+  const tick = () => {
+    const left = Math.max(0, Math.ceil((st.resendUntil - Date.now()) / 1000));
+    const timerEl = document.getElementById(timerElId);
+    const resendBtn = document.getElementById(resendBtnId);
+    if (left > 0) {
+      if (timerEl) timerEl.textContent = `Resend available in ${left}s`;
+      if (resendBtn) { resendBtn.disabled = true; resendBtn.textContent = `Resend (${left}s)`; }
+    } else {
+      clearInterval(st.timerId);
+      st.timerId = null;
+      if (timerEl) timerEl.textContent = "Didn't receive SMS? You can resend now.";
+      if (resendBtn) { resendBtn.disabled = false; resendBtn.textContent = "Resend OTP"; }
+    }
+  };
+  tick();
+  st.timerId = setInterval(tick, 1000);
+}
+
+function syncCustomerForgotUI(ctx) {
+  const st = customerForgotState[ctx];
+  const ids = getCustomerForgotIds(ctx);
+  const phoneInp = document.getElementById(ids.phoneId);
+  const sendBtn = document.getElementById(ids.sendBtnId);
+  const statusEl = document.getElementById(ids.statusId);
+  const otpBox = document.getElementById(ids.otpBoxId);
+  const targetEl = document.getElementById(ids.targetId);
+  const resetForm = document.getElementById(ids.resetFormId);
+
+  if (phoneInp && st.phone && !phoneInp.value) phoneInp.value = st.phone;
+
+  if (st.verified) {
+    if (phoneInp) { phoneInp.readOnly = true; phoneInp.value = st.phone; }
+    if (sendBtn) sendBtn.style.display = "none";
+    if (otpBox) otpBox.style.display = "none";
+    if (statusEl) {
+      statusEl.innerHTML = `<span class="verified-phone-pill">✓ +91 ${escapeHTML(st.phone)} Verified${st.maskedEmail ? ` (${escapeHTML(st.maskedEmail)})` : ""}</span>`;
+    }
+    if (resetForm) resetForm.style.display = "block";
+  } else if (st.otpSent) {
+    if (phoneInp) { phoneInp.readOnly = true; phoneInp.value = st.phone; }
+    if (sendBtn) sendBtn.style.display = "none";
+    if (otpBox) otpBox.style.display = "grid";
+    if (targetEl) targetEl.textContent = `+91 ${st.phone}`;
+    if (statusEl) {
+      statusEl.innerHTML = st.maskedEmail
+        ? `<div style="font-size:0.76rem; color:var(--gold-light); margin-top:0.35rem;">Account found: <strong>${escapeHTML(st.maskedEmail)}</strong></div>`
+        : "";
+    }
+    if (resetForm) resetForm.style.display = "none";
+  } else {
+    if (phoneInp) phoneInp.readOnly = false;
+    if (sendBtn) { sendBtn.style.display = "inline-flex"; sendBtn.disabled = false; sendBtn.textContent = "Send OTP"; }
+    if (otpBox) otpBox.style.display = "none";
+    if (statusEl) statusEl.innerHTML = "";
+    if (resetForm) resetForm.style.display = "none";
+  }
+}
+
+function resetCustomerForgot(ctx, focusInput = true) {
+  const st = customerForgotState[ctx];
+  if (st.timerId) clearInterval(st.timerId);
+  st.phone = ""; st.maskedEmail = ""; st.otpSent = false; st.verified = false;
+  st.idToken = ""; st.confirmationResult = null; st.resendUntil = 0; st.timerId = null;
+  syncCustomerForgotUI(ctx);
+  if (focusInput) {
+    const inp = document.getElementById(getCustomerForgotIds(ctx).phoneId);
+    if (inp) { inp.readOnly = false; inp.value = ""; inp.focus(); }
+  }
+}
+
+async function sendCustomerForgotOtp(ctx, isResend = false) {
+  const st = customerForgotState[ctx];
+  const ids = getCustomerForgotIds(ctx);
+  const rawPhone = document.getElementById(ids.phoneId)?.value || st.phone;
+  const phone10 = normalizeIndianPhone(rawPhone);
+  if (!phone10) {
+    showToast("Enter your registered 10-digit Indian mobile number.");
+    document.getElementById(ids.phoneId)?.focus();
+    return;
+  }
+  if (isResend && Date.now() < st.resendUntil) return;
+
+  const sendBtn = document.getElementById(ids.sendBtnId);
+  const resendBtn = document.getElementById(ids.resendBtnId);
+  if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = "Checking..."; }
+  if (resendBtn) { resendBtn.disabled = true; resendBtn.textContent = "Sending..."; }
+
+  const lookup = await apiRequest("/customers/forgot-lookup", "POST", { phone: phone10 });
+  if (!lookup || lookup._error) {
+    showToast(lookup?._error || "No customer account found with this mobile number.");
+    if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = "Send OTP"; }
+    if (resendBtn) { resendBtn.disabled = false; resendBtn.textContent = "Resend OTP"; }
+    return;
+  }
+
+  try {
+    if (sendBtn) sendBtn.textContent = "Sending SMS...";
+    const auth = await ensureFirebaseAuthLoaded();
+    const verifier = getFreshRecaptchaVerifier();
+    const confirmation = await auth.signInWithPhoneNumber(`+91${phone10}`, verifier);
+    st.phone = phone10;
+    st.maskedEmail = lookup.maskedEmail || "";
+    st.otpSent = true;
+    st.verified = false;
+    st.confirmationResult = confirmation;
+    syncCustomerForgotUI(ctx);
+    startForgotResendTimer(st, ids.timerId, ids.resendBtnId, 60);
+    document.getElementById(ids.codeId)?.focus();
+    showToast(`6-digit recovery OTP sent to +91 ${phone10} 📲`);
+  } catch (err) {
+    console.error("Customer Forgot OTP Error:", err);
+    showToast(err?.message || "Could not send recovery OTP right now. Please try again.");
+    if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = "Send OTP"; }
+    if (resendBtn) { resendBtn.disabled = false; resendBtn.textContent = "Resend OTP"; }
+  }
+}
+
+async function verifyCustomerForgotOtp(ctx) {
+  const st = customerForgotState[ctx];
+  const ids = getCustomerForgotIds(ctx);
+  const code = (document.getElementById(ids.codeId)?.value || "").replace(/\D/g, "");
+  if (code.length !== 6) {
+    showToast("Please enter the 6-digit SMS OTP.");
+    document.getElementById(ids.codeId)?.focus();
+    return;
+  }
+  const verifyBtn = document.getElementById(ids.verifyBtnId);
+  if (verifyBtn) { verifyBtn.disabled = true; verifyBtn.textContent = "Verifying..."; }
+
+  try {
+    if (!st.confirmationResult) {
+      showToast("OTP session expired. Tap Resend OTP.");
+      if (verifyBtn) { verifyBtn.disabled = false; verifyBtn.textContent = "Verify"; }
+      return;
+    }
+    const cred = await st.confirmationResult.confirm(code);
+    const idToken = await cred.user.getIdToken();
+    try { await window.firebase.auth().signOut(); } catch {}
+    st.verified = true;
+    st.otpSent = false;
+    st.idToken = idToken;
+    st.confirmationResult = null;
+    if (st.timerId) clearInterval(st.timerId);
+    syncCustomerForgotUI(ctx);
+    document.getElementById(ids.newPassId)?.focus();
+    showToast("Mobile verified ✓ Now enter your new password.");
+  } catch (err) {
+    console.error("Verify Recovery OTP Error:", err);
+    showToast("Incorrect or expired OTP. Please try again.");
+    if (verifyBtn) { verifyBtn.disabled = false; verifyBtn.textContent = "Verify"; }
+  }
+}
+
+async function submitCustomerResetPassword(e, ctx) {
+  e.preventDefault();
+  const st = customerForgotState[ctx];
+  const ids = getCustomerForgotIds(ctx);
+  if (!st.verified || !st.idToken) {
+    showToast("Please verify your mobile OTP first.");
+    return;
+  }
+  const newPassword = document.getElementById(ids.newPassId)?.value || "";
+  const confirmPass = document.getElementById(ids.confirmPassId)?.value || "";
+  if (newPassword.length < 6) {
+    showToast("New password must be at least 6 characters.");
+    return;
+  }
+  if (newPassword !== confirmPass) {
+    showToast("Passwords do not match.");
+    return;
+  }
+
+  const res = await apiRequest("/customers/reset-password", "POST", {
+    phone: st.phone,
+    firebaseIdToken: st.idToken,
+    newPassword
+  });
+  if (res && res.ok) {
+    const recoveredEmail = res.email || "";
+    resetCustomerForgot(ctx, false);
+    if (ctx === "cart") {
+      switchCartAuthMode("login");
+      setTimeout(() => {
+        const em = document.getElementById("cartLoginEmail");
+        if (em && recoveredEmail) em.value = recoveredEmail;
+        document.getElementById("cartLoginPass")?.focus();
+      }, 60);
+    } else {
+      switchAuthTab("login");
+      const em = document.getElementById("loginEmail");
+      if (em && recoveredEmail) em.value = recoveredEmail;
+      document.getElementById("loginPass")?.focus();
+    }
+    showToast("Password reset successful! Sign in with your new password ✓");
+  } else {
+    showToast(res?._error || "Password reset failed. Please try again.");
+  }
+}
+
+/* ---------- ADMIN FORGOT PASSCODE (OWNER SMS OTP) & CHANGE PASSCODE ---------- */
+const adminForgotState = {
+  email: "", phone: "", otpSent: false, verified: false, idToken: "", confirmationResult: null, resendUntil: 0, timerId: null
+};
+
+function toggleAdminForgotView(show) {
+  const loginForm = document.getElementById("adminLoginForm");
+  const forgotPanel = document.getElementById("adminForgotPanel");
+  if (loginForm) loginForm.style.display = show ? "none" : "block";
+  if (forgotPanel) forgotPanel.style.display = show ? "block" : "none";
+  if (show) syncAdminForgotUI();
+  else resetAdminForgot(false);
+}
+
+function syncAdminForgotUI() {
+  const st = adminForgotState;
+  const emailInp = document.getElementById("admForgotEmail");
+  const phoneInp = document.getElementById("admForgotPhone");
+  const sendBtn = document.getElementById("admForgotSendBtn");
+  const statusEl = document.getElementById("admForgotStatus");
+  const otpBox = document.getElementById("admForgotOtpBox");
+  const targetEl = document.getElementById("admForgotTarget");
+  const resetForm = document.getElementById("admForgotResetForm");
+
+  if (st.verified) {
+    if (emailInp) emailInp.readOnly = true;
+    if (phoneInp) phoneInp.readOnly = true;
+    if (sendBtn) sendBtn.style.display = "none";
+    if (otpBox) otpBox.style.display = "none";
+    if (statusEl) statusEl.innerHTML = `<span class="verified-phone-pill">✓ Owner Mobile +91 ${escapeHTML(st.phone)} Verified</span>`;
+    if (resetForm) resetForm.style.display = "block";
+  } else if (st.otpSent) {
+    if (emailInp) emailInp.readOnly = true;
+    if (phoneInp) phoneInp.readOnly = true;
+    if (sendBtn) sendBtn.style.display = "none";
+    if (otpBox) otpBox.style.display = "grid";
+    if (targetEl) targetEl.textContent = `+91 ${st.phone}`;
+    if (statusEl) statusEl.innerHTML = "";
+    if (resetForm) resetForm.style.display = "none";
+  } else {
+    if (emailInp) emailInp.readOnly = false;
+    if (phoneInp) phoneInp.readOnly = false;
+    if (sendBtn) { sendBtn.style.display = "inline-flex"; sendBtn.disabled = false; sendBtn.textContent = "Send Owner OTP"; }
+    if (otpBox) otpBox.style.display = "none";
+    if (statusEl) statusEl.innerHTML = "";
+    if (resetForm) resetForm.style.display = "none";
+  }
+}
+
+function resetAdminForgot(focusInput = true) {
+  const st = adminForgotState;
+  if (st.timerId) clearInterval(st.timerId);
+  st.email = ""; st.phone = ""; st.otpSent = false; st.verified = false;
+  st.idToken = ""; st.confirmationResult = null; st.resendUntil = 0; st.timerId = null;
+  syncAdminForgotUI();
+  if (focusInput) {
+    const ph = document.getElementById("admForgotPhone");
+    if (ph) { ph.readOnly = false; ph.value = ""; ph.focus(); }
+  }
+}
+
+async function sendAdminForgotOtp(isResend = false) {
+  const st = adminForgotState;
+  const email = (document.getElementById("admForgotEmail")?.value || st.email || "").trim().toLowerCase();
+  const phone10 = normalizeIndianPhone(document.getElementById("admForgotPhone")?.value || st.phone);
+  if (!email) { showToast("Enter the registered Admin Email."); return; }
+  if (!phone10) { showToast("Enter the registered 10-digit boutique owner mobile number."); return; }
+  if (isResend && Date.now() < st.resendUntil) return;
+
+  const sendBtn = document.getElementById("admForgotSendBtn");
+  const resendBtn = document.getElementById("admForgotResendBtn");
+  if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = "Verifying..."; }
+  if (resendBtn) { resendBtn.disabled = true; resendBtn.textContent = "Sending..."; }
+
+  const check = await apiRequest("/admin/forgot-check", "POST", { email, phone: phone10 });
+  if (!check || check._error) {
+    showToast(check?._error || "Admin Email and Owner Mobile do not match our records.");
+    if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = "Send Owner OTP"; }
+    if (resendBtn) { resendBtn.disabled = false; resendBtn.textContent = "Resend OTP"; }
+    return;
+  }
+
+  try {
+    if (sendBtn) sendBtn.textContent = "Sending SMS...";
+    const auth = await ensureFirebaseAuthLoaded();
+    const verifier = getFreshRecaptchaVerifier();
+    const confirmation = await auth.signInWithPhoneNumber(`+91${phone10}`, verifier);
+    st.email = email;
+    st.phone = phone10;
+    st.otpSent = true;
+    st.verified = false;
+    st.confirmationResult = confirmation;
+    syncAdminForgotUI();
+    startForgotResendTimer(st, "admForgotTimerText", "admForgotResendBtn", 60);
+    document.getElementById("admForgotOtpCode")?.focus();
+    showToast(`Owner recovery OTP sent to +91 ${phone10} 📲`);
+  } catch (err) {
+    console.error("Admin Forgot OTP Error:", err);
+    showToast(err?.message || "Could not send owner OTP right now.");
+    if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = "Send Owner OTP"; }
+    if (resendBtn) { resendBtn.disabled = false; resendBtn.textContent = "Resend OTP"; }
+  }
+}
+
+async function verifyAdminForgotOtp() {
+  const st = adminForgotState;
+  const code = (document.getElementById("admForgotOtpCode")?.value || "").replace(/\D/g, "");
+  if (code.length !== 6) { showToast("Enter the 6-digit SMS OTP."); return; }
+  const btn = document.getElementById("admForgotVerifyBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "Verifying..."; }
+  try {
+    if (!st.confirmationResult) {
+      showToast("OTP expired. Tap Resend OTP.");
+      if (btn) { btn.disabled = false; btn.textContent = "Verify"; }
+      return;
+    }
+    const cred = await st.confirmationResult.confirm(code);
+    const idToken = await cred.user.getIdToken();
+    try { await window.firebase.auth().signOut(); } catch {}
+    st.verified = true;
+    st.otpSent = false;
+    st.idToken = idToken;
+    st.confirmationResult = null;
+    if (st.timerId) clearInterval(st.timerId);
+    syncAdminForgotUI();
+    document.getElementById("admForgotNewPass")?.focus();
+    showToast("Owner verified ✓ Set your new Admin Passcode.");
+  } catch (err) {
+    showToast("Incorrect or expired OTP. Please try again.");
+    if (btn) { btn.disabled = false; btn.textContent = "Verify"; }
+  }
+}
+
+async function submitAdminResetPassword(e) {
+  e.preventDefault();
+  const st = adminForgotState;
+  if (!st.verified || !st.idToken) { showToast("Please verify Owner OTP first."); return; }
+  const newPassword = document.getElementById("admForgotNewPass")?.value || "";
+  const confirmPass = document.getElementById("admForgotConfirmPass")?.value || "";
+  if (newPassword.length < 8) { showToast("Admin passcode must be at least 8 characters."); return; }
+  if (newPassword !== confirmPass) { showToast("Passcodes do not match."); return; }
+
+  const res = await apiRequest("/admin/reset-password", "POST", {
+    email: st.email,
+    phone: st.phone,
+    firebaseIdToken: st.idToken,
+    newPassword
+  });
+  if (res && res.ok) {
+    const recoveredEmail = st.email;
+    toggleAdminForgotView(false);
+    const em = document.getElementById("admEmail");
+    if (em) em.value = recoveredEmail;
+    document.getElementById("admPass")?.focus();
+    showToast("Admin Passcode reset! Sign in with your new passcode ✓");
+  } else {
+    showToast(res?._error || "Admin reset failed. Please try again.");
+  }
+}
+
+function openAdminChangePassModal() {
+  document.getElementById("adminChangePassForm")?.reset();
+  const sEl = document.getElementById("admChgStrength");
+  const mEl = document.getElementById("admChgMatch");
+  if (sEl) sEl.innerHTML = "";
+  if (mEl) mEl.innerHTML = "";
+  openModal("adminChangePassModal");
+  enhancePasswordInputs(document.getElementById("adminChangePassModal"));
+}
+
+async function handleAdminChangePasscode(e) {
+  e.preventDefault();
+  const currentPassword = document.getElementById("admCurPass")?.value || "";
+  const newPassword = document.getElementById("admNewPass")?.value || "";
+  const confirmPass = document.getElementById("admConfirmPass")?.value || "";
+  if (newPassword.length < 8) { showToast("New Admin Passcode must be at least 8 characters."); return; }
+  if (newPassword !== confirmPass) { showToast("New passcodes do not match."); return; }
+
+  const res = await apiRequest("/admin/change-password", "POST", {
+    currentPassword,
+    newPassword
+  }, true);
+  if (res && res.ok) {
+    if (res.token) {
+      state.adminToken = res.token;
+      saveLS(STORAGE_KEYS.ADMIN_TOKEN, res.token);
+    }
+    e.target.reset();
+    closeAllOverlays();
+    showToast("Admin Passcode updated securely ✓");
+  } else {
+    showToast(res?._error || "Failed to update passcode. Verify your current passcode.");
+  }
+}
+
+/* ---------- 30-MINUTE ADMIN INACTIVITY AUTO-LOCK ---------- */
+let _adminIdleTimer = null;
+let _adminIdleBound = false;
+const ADMIN_IDLE_LIMIT_MS = 30 * 60 * 1000;
+
+function resetAdminIdleTimer() {
+  if (!state.isAdmin || state.currentPage !== "admin") return;
+  if (_adminIdleTimer) clearTimeout(_adminIdleTimer);
+  _adminIdleTimer = setTimeout(() => {
+    if (state.isAdmin && state.currentPage === "admin") logoutAdmin(true);
+  }, ADMIN_IDLE_LIMIT_MS);
+}
+
+function startAdminIdleWatcher() {
+  if (state.currentPage !== "admin") return;
+  if (!_adminIdleBound) {
+    _adminIdleBound = true;
+    ["click", "keydown", "touchstart", "mousemove"].forEach(ev =>
+      window.addEventListener(ev, resetAdminIdleTimer, { passive: true })
+    );
+  }
+  resetAdminIdleTimer();
+}
+
+function stopAdminIdleWatcher() {
+  if (_adminIdleTimer) clearTimeout(_adminIdleTimer);
+  _adminIdleTimer = null;
+}
+
+/* ---------- SELF-CONTAINED LUXURY AUTH & TIMELINE STYLES ---------- */
+function injectProAuthStyles() {
+  if (document.getElementById("drProAuthStyles")) return;
+  const style = document.createElement("style");
+  style.id = "drProAuthStyles";
+  style.textContent = `
+    .pw-field-wrap { position: relative; display: flex; align-items: center; width: 100%; }
+    .pw-field-wrap .pw-input { width: 100%; padding-right: 2.75rem !important; }
+    .pw-toggle-btn {
+      position: absolute; right: 0.55rem; top: 50%; transform: translateY(-50%);
+      background: transparent; border: none; color: rgba(243,220,159,0.72);
+      cursor: pointer; width: 34px; height: 34px; border-radius: 8px;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: color 0.18s ease, background 0.18s ease;
+    }
+    .pw-toggle-btn:hover, .pw-toggle-btn.active { color: #F3DC9F; background: rgba(243,220,159,0.12); }
+    .caps-warn { font-size: 0.72rem; color: #FFE082; margin-top: 0.3rem; letter-spacing: 0.02em; }
+    .auth-text-link {
+      background: none; border: none; color: var(--gold-light, #F3DC9F);
+      font-size: 0.78rem; cursor: pointer; text-decoration: underline; padding: 0;
+    }
+    .auth-text-link:hover { color: #fff; }
+    .pw-strength-wrap { margin-top: 0.4rem; }
+    .pw-strength-bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 0.25rem; }
+    .pw-bar { height: 4px; border-radius: 99px; background: rgba(255,255,255,0.12); transition: background 0.2s; }
+    .pw-bar.weak { background: #FF6B7A; }
+    .pw-bar.fair { background: #FFB84D; }
+    .pw-bar.good { background: #E3C16F; }
+    .pw-bar.strong { background: #5CE0A0; }
+    .pw-strength-meta { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.71rem; color: var(--muted, #b5a3a8); flex-wrap: wrap; }
+    .pw-lbl-weak { color: #FF8A96; } .pw-lbl-fair { color: #FFD27D; }
+    .pw-lbl-good { color: #F3DC9F; } .pw-lbl-strong { color: #7CF2B6; }
+    .pw-match-note { font-size: 0.72rem; margin-top: 0.28rem; min-height: 1em; }
+    .forgot-panel { display: grid; gap: 0.4rem; }
+    .forgot-panel-head {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;
+      font-size: 0.82rem; color: var(--gold-light, #F3DC9F); font-weight: 600; margin-bottom: 0.45rem;
+    }
+    .order-history-card { padding: 1.2rem 1.3rem !important; }
+    .order-history-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.8rem; padding-bottom: 0.85rem; border-bottom: 1px solid rgba(243,220,159,0.16); }
+    .order-history-items { padding: 0.8rem 0; display: grid; gap: 0.35rem; font-size: 0.88rem; }
+    .order-history-line { display: flex; justify-content: space-between; gap: 1rem; color: var(--text-soft, #e5d8dc); }
+    .order-history-total { display: flex; justify-content: space-between; gap: 1rem; padding-top: 0.45rem; margin-top: 0.25rem; border-top: 1px dashed rgba(243,220,159,0.2); color: var(--gold-light, #F3DC9F); font-size: 0.96rem; }
+    .order-timeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.35rem; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid rgba(255,255,255,0.08); }
+    .ot-step { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.25rem; opacity: 0.42; }
+    .ot-step.done, .ot-step.current { opacity: 1; }
+    .ot-dot {
+      width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.7rem; font-weight: 700; border: 1px solid rgba(243,220,159,0.35); background: rgba(255,255,255,0.05); color: #fff;
+    }
+    .ot-step.done .ot-dot { background: rgba(92,224,160,0.22); border-color: #7CF2B6; color: #7CF2B6; }
+    .ot-step.current .ot-dot { background: linear-gradient(135deg,#D4AF5A,#F3DC9F); border-color: #F3DC9F; color: #1A0B10; box-shadow: 0 0 12px rgba(243,220,159,0.38); }
+    .ot-label { font-size: 0.68rem; color: var(--text-soft, #e5d8dc); }
+    .order-timeline-cancelled { margin-top: 0.75rem; padding: 0.55rem 0.75rem; border-radius: 10px; background: rgba(255,90,105,0.12); border: 1px solid rgba(255,130,145,0.3); color: #FFB3BA; font-size: 0.78rem; }
+    .admin-security-chip { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.74rem; color: var(--gold-light, #F3DC9F); background: rgba(243,220,159,0.1); border: 1px solid rgba(243,220,159,0.25); padding: 0.28rem 0.7rem; border-radius: 999px; }
+    @media (max-width: 560px) { .ot-label { font-size: 0.62rem; } .ot-dot { width: 21px; height: 21px; font-size: 0.64rem; } }
+  `;
+  document.head.appendChild(style);
+}
+
 /* =====================================================================
    SEO, OPEN GRAPH SYNC & AKOLA LOCALBUSINESS / PRODUCT JSON-LD ENGINE
 ===================================================================== */
@@ -3395,9 +4183,11 @@ function updateProductSeoAndSchema(p, reviews = []) {
    MULTIPAGE BOOTSTRAPPER
 ===================================================================== */
 document.addEventListener("DOMContentLoaded", () => {
+  injectProAuthStyles();
   injectGlobalShell();
   injectLocalBusinessSchema();
   applySavedA11y();
+  enhancePasswordInputs(document);
   updateHeaderBadges();
 
   if (state.currentPage === "home") renderHome();

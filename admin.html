@@ -4,8 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Executive Admin Desk | DIVINE RAY by Bhagyashree</title>
-  <link rel="icon" type="image/png" href="logo.png" />
-  <meta name="description" content="Divine Ray by Bhagyashree Admin Desk — Orders, Multi-Media Catalogue Editor, Public Reviews Moderation, Cloud Sync & PDFs." />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#7D2337" />
+  <link rel="icon" href="https://divineraybybhagyashree.in/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="192x192" href="https://divineraybybhagyashree.in/favicon-192x192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="https://divineraybybhagyashree.in/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
@@ -20,193 +23,308 @@
       <h1 class="section-title">Divine Ray Admin Desk</h1>
       <p class="lead" style="margin:0.5rem 0 2rem;">Manage cloud-synced orders, multi-photo/video swipe galleries, live catalogue pricing, public product reviews, Branded PDF Invoices, and WhatsApp Lookbooks.</p>
 
-      <div id="adminLoginView" class="lux-card" style="max-width:500px;">
-        <h2 style="font-family:var(--font-serif); font-size:1.8rem; color:#fff; margin-bottom:0.5rem;">Admin Desk Sign In</h2>
-        <p style="font-size:0.84rem; color:var(--text-soft); margin-bottom:1.2rem;">Authorized executive access for Bhagyashree & boutique staff.</p>
-        <form onsubmit="handleAdminLogin(event)">
-          <div class="form-group"><label class="form-label" for="admEmail">Admin Email</label><input class="input-field" type="email" id="admEmail" value="Bhagyashree.rane45@gmail.com" required /></div>
-          <div class="form-group"><label class="form-label" for="admPass">Admin Passcode</label><input class="input-field" type="password" id="admPass" value="DivineAdmin@2026" required /></div>
-          <button type="submit" class="btn btn-primary" style="width:100%; margin-bottom:0.7rem;">Access Admin Desk</button>
-          <button type="button" class="btn btn-gold" style="width:100%;" onclick="demoAdminLogin()">1-Click Demo Admin Login</button>
+      <!-- ADMIN LOGIN VIEW (NO PREFILLED CREDENTIALS, NO DEMO BUTTON) -->
+      <div id="adminLoginView" class="lux-card" style="max-width:520px; margin:0 auto;">
+        <h2 style="font-family:var(--font-serif); font-size:1.95rem; color:#fff; margin-bottom:0.35rem;">Admin Desk Sign In</h2>
+        <p style="color:var(--text-soft); font-size:0.88rem; margin-bottom:1.35rem;">Authorized executive access for Bhagyashree &amp; boutique staff.</p>
+
+        <form id="adminLoginForm" onsubmit="handleAdminLogin(event)" autocomplete="off">
+          <div class="form-group">
+            <label class="form-label" for="admEmail">Admin Email</label>
+            <input class="input-field" type="email" id="admEmail" required placeholder="Enter authorized admin email" autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="admPass">Admin Passcode</label>
+            <div class="pw-field-wrap">
+              <input class="input-field pw-input" type="password" id="admPass" required placeholder="Enter admin passcode" autocomplete="new-password" />
+              <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility('admPass', this)" aria-label="Show passcode" title="Show passcode"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+            </div>
+            <div class="caps-warn" id="admPassCapsWarn" style="display:none;">⚠ Caps Lock is ON</div>
+            <div style="display:flex; justify-content:flex-end; margin-top:0.45rem;">
+              <button type="button" class="auth-text-link" onclick="toggleAdminForgotView(true)">Forgot Passcode?</button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Access Admin Desk</button>
         </form>
+
+        <!-- ADMIN FORGOT PASSCODE (OWNER SMS OTP RECOVERY) -->
+        <div id="adminForgotPanel" class="forgot-panel" style="display:none;">
+          <div class="forgot-panel-head">
+            <span>Owner Passcode Recovery (SMS OTP)</span>
+            <button type="button" class="auth-text-link" onclick="toggleAdminForgotView(false)">← Back to Sign In</button>
+          </div>
+          <p style="font-size:0.82rem; color:var(--text-soft); margin-bottom:0.75rem;">Verify both the registered Admin Email and Boutique Owner mobile number via 6-digit SMS OTP to set a new passcode.</p>
+          <div class="form-group">
+            <label class="form-label" for="admForgotEmail">Registered Admin Email *</label>
+            <input class="input-field" type="email" id="admForgotEmail" placeholder="Enter registered admin email" autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="admForgotPhone">Registered Owner Mobile *</label>
+            <div class="phone-otp-row">
+              <span class="phone-prefix">+91</span>
+              <input class="input-field" id="admForgotPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit owner mobile" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)" />
+              <button type="button" class="btn btn-outline btn-sm otp-send-btn" id="admForgotSendBtn" onclick="sendAdminForgotOtp()">Send Owner OTP</button>
+            </div>
+            <div id="admForgotStatus"></div>
+            <div id="admForgotOtpBox" class="otp-verify-box" style="display:none;">
+              <div class="otp-verify-head">
+                <span>SMS OTP sent to <strong id="admForgotTarget"></strong></span>
+                <button type="button" class="otp-link-btn" onclick="resetAdminForgot()">Change</button>
+              </div>
+              <div class="otp-input-row">
+                <input class="input-field otp-code-input" id="admForgotOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="• • • • • •" />
+                <button type="button" class="btn btn-gold btn-sm" id="admForgotVerifyBtn" onclick="verifyAdminForgotOtp()">Verify</button>
+              </div>
+              <div class="otp-verify-foot">
+                <span id="admForgotTimerText" style="color:var(--muted);">Verify to reset Admin Passcode.</span>
+                <button type="button" class="otp-link-btn" id="admForgotResendBtn" onclick="sendAdminForgotOtp(true)" disabled>Resend OTP</button>
+              </div>
+            </div>
+          </div>
+
+          <form id="admForgotResetForm" style="display:none;" onsubmit="submitAdminResetPassword(event)">
+            <div class="form-group">
+              <label class="form-label" for="admForgotNewPass">New Admin Passcode (min 8 chars) *</label>
+              <div class="pw-field-wrap">
+                <input class="input-field pw-input" type="password" id="admForgotNewPass" required minlength="8" placeholder="Create strong new passcode" autocomplete="new-password" oninput="updatePasswordStrengthUI('admForgotNewPass','admForgotStrength'); updatePasswordMatchUI('admForgotNewPass','admForgotConfirmPass','admForgotMatch')" />
+                <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility('admForgotNewPass', this)" aria-label="Show passcode"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+              </div>
+              <div class="caps-warn" id="admForgotNewPassCapsWarn" style="display:none;">⚠ Caps Lock is ON</div>
+              <div id="admForgotStrength" class="pw-strength-wrap"></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="admForgotConfirmPass">Confirm New Passcode *</label>
+              <div class="pw-field-wrap">
+                <input class="input-field pw-input" type="password" id="admForgotConfirmPass" required minlength="8" placeholder="Re-enter new passcode" autocomplete="new-password" oninput="updatePasswordMatchUI('admForgotNewPass','admForgotConfirmPass','admForgotMatch')" />
+                <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility('admForgotConfirmPass', this)" aria-label="Show passcode"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+              </div>
+              <div id="admForgotMatch" class="pw-match-note"></div>
+            </div>
+            <button type="submit" class="btn btn-gold" style="width:100%;">Reset Admin Passcode</button>
+          </form>
+        </div>
       </div>
 
+      <!-- UNLOCKED ADMIN DASHBOARD VIEW -->
       <div id="adminDashView" style="display:none;">
-        <div class="glass-panel" style="padding:1rem 1.3rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
-          <div style="font-size:0.86rem; color:var(--text-soft);">
-            Signed in as <strong style="color:#fff;">Bhagyashree.rane45@gmail.com</strong> •
-            <span id="cloudStatusBadge" style="color:var(--gold-light); font-weight:700;">Checking sync...</span>
+        <div class="lux-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.4rem;">
+          <div>
+            <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;">
+              <span id="cloudStatusBadge" style="font-size:0.82rem; font-weight:600;">Checking cloud...</span>
+              <span class="admin-security-chip">🔒 Auto-Locks After 30m Idle</span>
+            </div>
           </div>
           <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
-            <button class="btn btn-primary btn-sm" onclick="generateWhatsappCataloguePDF()">📄 WhatsApp Lookbook PDF</button>
-            <button class="btn btn-outline btn-sm" onclick="syncAdminDashboardFromCloud(false)">↻ Sync Cloud</button>
-            <button class="btn btn-ghost btn-sm" onclick="logoutAdmin()">🔒 Lock Desk</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="syncAdminDashboardFromCloud(false)">↻ Sync Cloud</button>
+            <button type="button" class="btn btn-gold btn-sm" onclick="generateWhatsappCataloguePDF()">📄 WhatsApp Lookbook PDF</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="openAdminChangePassModal()">🔐 Change Passcode</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="logoutAdmin(false)">Lock Desk</button>
           </div>
         </div>
 
-        <div class="kpi-grid" id="adminKpis"></div>
+        <div class="kpi-grid" id="adminKpis" style="margin-bottom:1.6rem;"></div>
 
-        <div class="admin-shell">
-          <aside class="admin-sidebar" aria-label="Admin Navigation">
-            <button class="admin-nav-btn active" onclick="switchAdminSection('orders', this)"><span>📦 Orders</span><span class="admin-count-pill" id="navCntOrders">0</span></button>
-            <button class="admin-nav-btn" onclick="switchAdminSection('catalog', this)"><span>🧵 Catalogue</span><span class="admin-count-pill" id="navCntCatalog">0</span></button>
-            <button class="admin-nav-btn" onclick="switchAdminSection('reviews', this)"><span>⭐ Reviews</span><span class="admin-count-pill" id="navCntReviews">0</span></button>
-            <button class="admin-nav-btn" onclick="switchAdminSection('bookings', this)"><span>📅 Styling Calls</span><span class="admin-count-pill" id="navCntBookings">0</span></button>
-            <button class="admin-nav-btn" onclick="switchAdminSection('customers', this)"><span>👥 Clients</span><span class="admin-count-pill" id="navCntCustomers">0</span></button>
-            <div style="border-top:1px solid rgba(243,220,159,0.16); margin:0.45rem 0; padding-top:0.6rem; display:grid; gap:0.45rem;">
-              <button class="btn btn-gold btn-sm" style="width:100%;" onclick="openProductEditor(null)">＋ Add Product</button>
-              <button class="btn btn-outline btn-sm" style="width:100%;" onclick="exportOrdersCSV()">⬇ Orders CSV</button>
-              <button class="btn btn-ghost btn-sm" style="width:100%;" onclick="exportCustomersCSV()">⬇ Clients CSV</button>
-            </div>
-          </aside>
+        <div class="tab-bar" style="margin-bottom:1.4rem; flex-wrap:wrap;">
+          <button type="button" class="tab-btn admin-nav-btn active" onclick="switchAdminSection('orders', this)">Orders (<span id="navCntOrders">0</span>)</button>
+          <button type="button" class="tab-btn admin-nav-btn" onclick="switchAdminSection('catalog', this)">Catalogue (<span id="navCntCatalog">0</span>)</button>
+          <button type="button" class="tab-btn admin-nav-btn" onclick="switchAdminSection('reviews', this)">Reviews (<span id="navCntReviews">0</span>)</button>
+          <button type="button" class="tab-btn admin-nav-btn" onclick="switchAdminSection('bookings', this)">Bookings (<span id="navCntBookings">0</span>)</button>
+          <button type="button" class="tab-btn admin-nav-btn" onclick="switchAdminSection('customers', this)">Clients (<span id="navCntCustomers">0</span>)</button>
+        </div>
 
-          <div>
-            <!-- Admin Orders -->
-            <div id="admTab-orders">
-              <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1rem;">
-                <input class="input-field" id="adminOrderSearch" placeholder="Search Order ID, Customer Name, Phone..." oninput="renderAdminOrders()" style="max-width:320px;" />
-                <select class="select-field" id="adminOrderStatusFilter" onchange="renderAdminOrders()" style="max-width:210px;">
-                  <option value="All">All Statuses</option>
-                  <option value="Pending">Pending</option>
-                  <option value="Confirmed">Confirmed</option>
-                  <option value="Packed">Packed</option>
-                  <option value="Dispatched">Dispatched</option>
-                  <option value="Delivered">Delivered</option>
-                  <option value="Cancelled">Cancelled</option>
-                </select>
-              </div>
-              <div class="table-wrap" id="adminOrdersTable"></div>
-            </div>
-
-            <!-- Admin Catalog -->
-            <div id="admTab-catalog" style="display:none;">
-              <div class="glass-panel" style="padding:1.15rem 1.35rem; margin-bottom:1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
-                <div>
-                  <h3 style="font-family:var(--font-serif); font-size:1.5rem; color:#fff;">Catalogue Manager</h3>
-                  <p style="font-size:0.82rem; color:var(--text-soft);">Swipe table sideways on mobile for quick price edit, multi-photo gallery editor, and live product page links. <span style="color:var(--gold-light);">(Internal Ceiling: ₹5,000)</span></p>
-                </div>
-                <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
-                  <button class="btn btn-gold btn-sm" onclick="openProductEditor(null)">＋ Add New Product</button>
-                  <button class="btn btn-ghost btn-sm" onclick="resetCatalogToDefault()">Reset Default 12</button>
-                </div>
-              </div>
-              <div class="table-wrap" id="adminCatalogTable"></div>
-            </div>
-
-            <!-- Admin Public Reviews Moderation -->
-            <div id="admTab-reviews" style="display:none;">
-              <div class="glass-panel" style="padding:1.15rem 1.35rem; margin-bottom:1.25rem;">
-                <h3 style="font-family:var(--font-serif); font-size:1.5rem; color:#fff;">Public Product Reviews</h3>
-                <p style="font-size:0.82rem; color:var(--text-soft);">Monitor customer ratings posted on individual product pages and remove any spam or unwanted reviews.</p>
-              </div>
-              <div class="table-wrap" id="adminReviewsTable"></div>
-            </div>
-
-            <!-- Admin Bookings -->
-            <div id="admTab-bookings" style="display:none;">
-              <div class="table-wrap" id="adminBookingsTable"></div>
-            </div>
-
-            <!-- Admin Customers -->
-            <div id="admTab-customers" style="display:none;">
-              <div class="table-wrap" id="adminCustomersTable"></div>
+        <!-- ORDERS TAB -->
+        <section id="admTab-orders" class="lux-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.8rem; margin-bottom:1rem;">
+            <h2 style="font-family:var(--font-serif); font-size:1.65rem; color:#fff;">Boutique Orders</h2>
+            <div style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center;">
+              <input class="input-field" id="adminOrderSearch" style="width:210px;" placeholder="Search ID, name, phone..." oninput="renderAdminOrders()" />
+              <select class="select-field" id="adminOrderStatusFilter" style="width:auto;" onchange="renderAdminOrders()">
+                <option value="All">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="Confirmed">Confirmed</option>
+                <option value="Packed">Packed</option>
+                <option value="Dispatched">Dispatched</option>
+                <option value="Delivered">Delivered</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+              <button type="button" class="btn btn-outline btn-sm" onclick="exportOrdersCSV()">📊 Export CSV</button>
             </div>
           </div>
-        </div>
+          <div class="table-wrap" id="adminOrdersTable"></div>
+        </section>
+
+        <!-- CATALOGUE TAB -->
+        <section id="admTab-catalog" class="lux-card" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.8rem; margin-bottom:1rem;">
+            <h2 style="font-family:var(--font-serif); font-size:1.65rem; color:#fff;">Signature Catalogue &amp; Swipe Galleries</h2>
+            <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+              <button type="button" class="btn btn-gold btn-sm" onclick="openProductEditor('')">+ Add New Creation</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="resetCatalogToDefault()">Restore Default 12</button>
+            </div>
+          </div>
+          <div class="table-wrap" id="adminCatalogTable"></div>
+        </section>
+
+        <!-- REVIEWS TAB -->
+        <section id="admTab-reviews" class="lux-card" style="display:none;">
+          <h2 style="font-family:var(--font-serif); font-size:1.65rem; color:#fff; margin-bottom:1rem;">Public Client Reviews</h2>
+          <div class="table-wrap" id="adminReviewsTable"></div>
+        </section>
+
+        <!-- BOOKINGS TAB -->
+        <section id="admTab-bookings" class="lux-card" style="display:none;">
+          <h2 style="font-family:var(--font-serif); font-size:1.65rem; color:#fff; margin-bottom:1rem;">Video Shopping &amp; Boutique Appointments</h2>
+          <div class="table-wrap" id="adminBookingsTable"></div>
+        </section>
+
+        <!-- CUSTOMERS TAB -->
+        <section id="admTab-customers" class="lux-card" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.8rem; margin-bottom:1rem;">
+            <h2 style="font-family:var(--font-serif); font-size:1.65rem; color:#fff;">Registered Clients</h2>
+            <button type="button" class="btn btn-outline btn-sm" onclick="exportCustomersCSV()">📊 Export Clients CSV</button>
+          </div>
+          <div class="table-wrap" id="adminCustomersTable"></div>
+        </section>
       </div>
     </div>
   </main>
-  <div id="siteFooter"></div>
 
-  <!-- Admin Product Editor Modal (Cover + Multi-Photo/Video Swipe Gallery) -->
-  <div class="modal" id="productEditorModal" role="dialog" aria-modal="true" aria-label="Edit or Add Product">
+  <!-- MULTI-MEDIA PRODUCT & SWIPE GALLERY EDITOR MODAL -->
+  <div class="modal" id="productEditorModal" style="max-width:740px;" role="dialog" aria-modal="true" aria-label="Product Editor">
     <div class="drawer-head" style="border-radius:23px 23px 0 0;">
-      <div id="editorModalTitle" style="font-family:var(--font-serif); font-size:1.5rem;">Add New Product</div>
-      <button class="close-x" onclick="closeAllOverlays()" aria-label="Close product editor">✕</button>
+      <div id="editorModalTitle" style="font-family:var(--font-serif); font-size:1.45rem;">Edit Product</div>
+      <button type="button" class="close-x" onclick="closeAllOverlays()" aria-label="Close editor">✕</button>
     </div>
-    <div style="padding:1.5rem;">
+    <div style="padding:1.4rem; max-height:80vh; overflow-y:auto;">
       <form id="adminProductForm" onsubmit="saveAdminProduct(event)">
         <input type="hidden" id="prodEditId" />
         <input type="hidden" id="prodUploadedDataUrl" />
 
-        <!-- Primary Cover Media -->
-        <label class="form-label">1. Main Cover Photo or Video</label>
-        <div class="img-editor-box">
-          <div class="img-preview-frame" id="editorImgPreview"></div>
-          <div style="width:100%; display:grid; gap:0.65rem;">
-            <div style="display:flex; gap:0.55rem; flex-wrap:wrap; align-items:center;">
-              <label class="file-upload-label">
-                📷 Upload Cover
-                <input type="file" id="prodFileInput" accept="image/*,video/mp4,video/webm,video/quicktime" style="display:none;" onchange="handleProductMediaUpload(event)" />
-              </label>
-              <button type="button" class="btn btn-ghost btn-sm" onclick="clearProductImage()">Use Woven Art</button>
+        <div class="grid-2" style="gap:1rem;">
+          <div>
+            <div class="form-group">
+              <label class="form-label" for="prodName">Product Name *</label>
+              <input class="input-field" id="prodName" required oninput="refreshEditorArtIfEmpty()" placeholder="e.g., Royal Yeola Paithani" />
             </div>
-            <input class="input-field" id="prodImgUrl" placeholder="Or paste cover image / .mp4 URL (e.g., paithani.mp4)" oninput="handleProductUrlInput(this.value)" />
+            <div class="form-group">
+              <label class="form-label" for="prodCat">Category *</label>
+              <select class="select-field" id="prodCat">
+                <option value="Heritage Silks">Heritage Silks</option>
+                <option value="Handloom & Prints">Handloom &amp; Prints</option>
+                <option value="Contemporary Drapes">Contemporary Drapes</option>
+                <option value="Festive Editions">Festive Editions</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="prodPrice">Price (INR ₹100 – ₹5,000) *</label>
+              <input class="input-field" type="number" id="prodPrice" required min="100" max="5000" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="prodStock">Availability *</label>
+              <select class="select-field" id="prodStock">
+                <option value="In Stock">In Stock</option>
+                <option value="Limited Pieces">Limited Pieces</option>
+                <option value="Out of Stock">Out of Stock</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="form-label">Cover Media Preview</label>
+            <div id="editorImgPreview" style="width:100%; aspect-ratio:4/3; border-radius:14px; overflow:hidden; border:1px solid rgba(243,220,159,0.28); background:#12080c; margin-bottom:0.75rem;"></div>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.6rem;">
+              <label class="btn btn-gold btn-sm" style="cursor:pointer;">
+                📷 Upload Cover Photo/Video
+                <input type="file" id="prodFileInput" accept="image/*,video/*" style="display:none;" onchange="handleProductMediaUpload(event)" />
+              </label>
+              <button type="button" class="btn btn-outline btn-sm" onclick="clearProductImage()">Reset Art</button>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <input class="input-field" id="prodImgUrl" placeholder="Or paste direct image/video URL" oninput="handleProductUrlInput(this.value)" />
+            </div>
           </div>
         </div>
 
-        <!-- Multi-Photo / Video Swipe Gallery Manager -->
-        <label class="form-label">2. Swipe Gallery — Extra Angles & Drape Videos (Myntra-Style Carousel)</label>
-        <div class="gallery-manager-box">
-          <div style="display:flex; gap:0.55rem; flex-wrap:wrap; align-items:center; margin-bottom:0.7rem;">
-            <label class="file-upload-label">
-              🖼 Add Multiple Photos / Videos
-              <input type="file" id="prodGalleryFiles" accept="image/*,video/mp4,video/webm,video/quicktime" multiple style="display:none;" onchange="handleGalleryFilesUpload(event)" />
-            </label>
-            <small style="color:var(--muted); font-size:0.74rem;">Select multiple angles (full drape, pallu, border, video reel) at once.</small>
-          </div>
-          <div style="display:flex; gap:0.5rem;">
-            <input class="input-field" id="prodGalleryUrlInput" placeholder="Or paste extra photo / .mp4 URL & tap Add" />
-            <button type="button" class="btn btn-outline btn-sm" onclick="addGalleryUrl()">+ Add</button>
-          </div>
-          <div class="gallery-manager-grid" id="editorGalleryList"></div>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group"><label class="form-label" for="prodName">Product Name *</label><input class="input-field" id="prodName" required placeholder="e.g., Paithani / Mul Cotton Saree" oninput="refreshEditorArtIfEmpty()" /></div>
+        <div class="grid-2" style="gap:1rem; margin-top:0.5rem;">
           <div class="form-group">
-            <label class="form-label" for="prodCat">Category *</label>
-            <select class="select-field" id="prodCat" required>
-              <option value="Heritage Silks">Heritage Silks</option>
-              <option value="Handloom & Prints">Handloom & Prints</option>
-              <option value="Contemporary Drapes">Contemporary Drapes</option>
-              <option value="Signature Couture">Signature Couture</option>
-            </select>
+            <label class="form-label" for="prodColor">Shade &amp; Motif</label>
+            <input class="input-field" id="prodColor" placeholder="e.g., Magenta & Peacock Gold Zari" />
           </div>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group"><label class="form-label" for="prodPrice">Price in ₹ (Internal Max ₹5,000) *</label><input class="input-field" type="number" id="prodPrice" min="100" max="5000" required placeholder="e.g., 2450" /></div>
-          <div class="form-group"><label class="form-label" for="prodColor">Shade / Motif Details</label><input class="input-field" id="prodColor" placeholder="e.g., Royal Garnet & Gold Zari" /></div>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group"><label class="form-label" for="prodSpec">Fabric & Dimensions</label><input class="input-field" id="prodSpec" placeholder="e.g., 5.5m Drape + Unstitched Blouse Piece" /></div>
           <div class="form-group">
-            <label class="form-label" for="prodStock">Availability Status</label>
-            <select class="select-field" id="prodStock">
-              <option value="In Stock">In Stock</option>
-              <option value="Limited Pieces">Limited Pieces</option>
-              <option value="Made to Order">Store Inquiry Only</option>
-              <option value="Out of Stock">Out of Stock</option>
-            </select>
+            <label class="form-label" for="prodSpec">Dimensions &amp; Blouse</label>
+            <input class="input-field" id="prodSpec" placeholder="5.5m Saree + Unstitched Blouse Piece" />
           </div>
         </div>
 
-        <div class="form-group"><label class="form-label" for="prodDesc">Craft & Product Description *</label><textarea class="textarea-field" id="prodDesc" rows="3" required placeholder="Describe the weave, fall, texture, and ideal occasion..."></textarea></div>
         <div class="form-group">
-          <label style="display:inline-flex; align-items:center; gap:0.55rem; font-size:0.86rem; color:var(--gold-light); cursor:pointer;">
-            <input type="checkbox" id="prodFeatured" style="accent-color:var(--gold); width:16px; height:16px;" />
-            <span>Highlight on Home Page Featured Showcase</span>
-          </label>
+          <label class="form-label" for="prodDesc">Description</label>
+          <textarea class="textarea-field" id="prodDesc" rows="2" placeholder="Describe the weave, pallu, border, and occasion..."></textarea>
         </div>
-        <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-top:1.2rem;">
-          <button type="submit" class="btn btn-gold">Save Product Changes</button>
-          <button type="button" class="btn btn-ghost" onclick="closeAllOverlays()">Cancel</button>
+
+        <label style="display:flex; align-items:center; gap:0.55rem; font-size:0.86rem; color:var(--gold-light); margin-bottom:1rem; cursor:pointer;">
+          <input type="checkbox" id="prodFeatured" style="accent-color:var(--gold);" />
+          <span>Feature on Homepage Signature Highlights</span>
+        </label>
+
+        <!-- MULTI-PHOTO / VIDEO SWIPE GALLERY -->
+        <div class="lux-card" style="padding:1rem; margin-bottom:1rem;">
+          <label class="form-label">Swipe Gallery Slides (Extra Photos &amp; Drape Videos)</label>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.75rem;">
+            <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+              + Upload Multiple Photos/Videos
+              <input type="file" accept="image/*,video/*" multiple style="display:none;" onchange="handleGalleryFilesUpload(event)" />
+            </label>
+            <input class="input-field" id="prodGalleryUrlInput" style="flex:1; min-width:170px;" placeholder="Or paste extra image/video URL" />
+            <button type="button" class="btn btn-gold btn-sm" onclick="addGalleryUrl()">Add Slide</button>
+          </div>
+          <div id="editorGalleryList" class="gallery-chip-grid"></div>
+        </div>
+
+        <div style="display:flex; gap:0.75rem; justify-content:flex-end; flex-wrap:wrap;">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="closeAllOverlays()">Cancel</button>
+          <button type="submit" class="btn btn-gold">Save &amp; Publish Product</button>
         </div>
       </form>
     </div>
   </div>
+
+  <!-- ADMIN CHANGE PASSCODE MODAL -->
+  <div class="modal" id="adminChangePassModal" style="max-width:460px;" role="dialog" aria-modal="true" aria-label="Change Admin Passcode">
+    <div class="drawer-head" style="border-radius:23px 23px 0 0;">
+      <div style="font-family:var(--font-serif); font-size:1.45rem;">Change Admin Passcode</div>
+      <button type="button" class="close-x" onclick="closeAllOverlays()" aria-label="Close modal">✕</button>
+    </div>
+    <div style="padding:1.4rem;">
+      <form id="adminChangePassForm" onsubmit="handleAdminChangePasscode(event)" autocomplete="off">
+        <div class="form-group">
+          <label class="form-label" for="admCurPass">Current Admin Passcode *</label>
+          <div class="pw-field-wrap">
+            <input class="input-field pw-input" type="password" id="admCurPass" required placeholder="Enter current passcode" autocomplete="current-password" />
+            <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility('admCurPass', this)" aria-label="Show passcode"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="admNewPass">New Passcode (min 8 chars) *</label>
+          <div class="pw-field-wrap">
+            <input class="input-field pw-input" type="password" id="admNewPass" required minlength="8" placeholder="Create strong new passcode" autocomplete="new-password" oninput="updatePasswordStrengthUI('admNewPass','admChgStrength'); updatePasswordMatchUI('admNewPass','admConfirmPass','admChgMatch')" />
+            <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility('admNewPass', this)" aria-label="Show passcode"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+          </div>
+          <div id="admChgStrength" class="pw-strength-wrap"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="admConfirmPass">Confirm New Passcode *</label>
+          <div class="pw-field-wrap">
+            <input class="input-field pw-input" type="password" id="admConfirmPass" required minlength="8" placeholder="Re-enter new passcode" autocomplete="new-password" oninput="updatePasswordMatchUI('admNewPass','admConfirmPass','admChgMatch')" />
+            <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility('admConfirmPass', this)" aria-label="Show passcode"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+          </div>
+          <div id="admChgMatch" class="pw-match-note"></div>
+        </div>
+        <button type="submit" class="btn btn-gold" style="width:100%;">Save New Passcode</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="siteFooter"></div>
   <script src="app.js"></script>
 </body>
 </html>
