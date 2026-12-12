@@ -704,6 +704,7 @@ function renderProductPage() {
 
   state.currentPdpId = p.id;
   document.title = `${p.name} | DIVINE RAY by Bhagyashree`;
+  updateProductSeoAndSchema(p, state.currentPdpReviews);
   const crumb = document.getElementById("pdpCrumbName");
   if (crumb) crumb.textContent = p.name;
 
@@ -903,6 +904,10 @@ function renderReviewsUI() {
   const count = reviews.length;
   const avg = count ? (reviews.reduce((s, r) => s + Number(r.rating), 0) / count) : 0;
   const avgStr = count ? avg.toFixed(1) : "0.0";
+
+  // Refresh Product JSON-LD with live aggregate rating
+  const activeProd = state.products.find(x => x.id === state.currentPdpId);
+  if (activeProd) updateProductSeoAndSchema(activeProd, reviews);
 
   // Update top rating chip on PDP
   const topChip = document.getElementById("pdpTopRatingChip");
@@ -3271,10 +3276,127 @@ function showToast(msg) {
 }
 
 /* =====================================================================
+   SEO, OPEN GRAPH SYNC & AKOLA LOCALBUSINESS / PRODUCT JSON-LD ENGINE
+===================================================================== */
+const SEO_SITE_ORIGIN = "https://divineraybybhagyashree.in";
+const SEO_DEFAULT_IMAGE = "https://divineraybybhagyashree.in/logo.png";
+
+function upsertMetaTag(attrName, attrValue, content) {
+  if (!content) return;
+  let el = document.head.querySelector(`meta[${attrName}="${attrValue}"]`);
+  if (!el) {
+    el = document.createElement("meta");
+    el.setAttribute(attrName, attrValue);
+    document.head.appendChild(el);
+  }
+  el.setAttribute("content", content);
+}
+
+function upsertCanonicalLink(url) {
+  if (!url) return;
+  let link = document.head.querySelector('link[rel="canonical"]');
+  if (!link) {
+    link = document.createElement("link");
+    link.setAttribute("rel", "canonical");
+    document.head.appendChild(link);
+  }
+  link.setAttribute("href", url);
+}
+
+function injectLocalBusinessSchema() {
+  if (document.getElementById("drLocalBusinessSchema")) return;
+  // Also skip if page already contains a static ClothingStore JSON-LD
+  const existing = Array.from(document.querySelectorAll('script[type="application/ld+json"]'))
+    .some(s => (s.textContent || "").includes('"ClothingStore"'));
+  if (existing) return;
+
+  const schemaObj = {"@context": "https://schema.org", "@type": "ClothingStore", "@id": "https://divineraybybhagyashree.in/#boutique", "name": "Divine Ray by Bhagyashree", "alternateName": "DIVINE RAY by Bhagyashree", "description": "Luxury women's saree and ethnic wear boutique at Jawahar Nagar Square, Akola, Maharashtra. Curated Paithani, Patola Silk, Katan Silk, Mashru Silk, Maheshwari, Tussar, Bagru, and contemporary sarees with live WhatsApp video shopping and Pan-India delivery.", "url": "https://divineraybybhagyashree.in/", "logo": "https://divineraybybhagyashree.in/logo.png", "image": "https://divineraybybhagyashree.in/logo.png", "telephone": "+91-7977990075", "email": "Bhagyashree.rane45@gmail.com", "priceRange": "₹1,450 - ₹4,950", "currenciesAccepted": "INR", "paymentAccepted": "UPI, Credit Card, Debit Card, NetBanking, Razorpay, Cash", "address": {"@type": "PostalAddress", "streetAddress": "Jawahar Nagar Square", "addressLocality": "Akola", "addressRegion": "Maharashtra", "postalCode": "444001", "addressCountry": "IN"}, "geo": {"@type": "GeoCoordinates", "latitude": 20.7002, "longitude": 77.0082}, "areaServed": [{"@type": "City", "name": "Akola"}, {"@type": "State", "name": "Maharashtra"}, {"@type": "Country", "name": "India"}], "sameAs": ["https://www.instagram.com/divineray_by_bhagyashree"], "contactPoint": {"@type": "ContactPoint", "telephone": "+91-7977990075", "contactType": "customer service", "areaServed": "IN", "availableLanguage": ["English", "Hindi", "Marathi"]}};
+  const script = document.createElement("script");
+  script.type = "application/ld+json";
+  script.id = "drLocalBusinessSchema";
+  script.textContent = JSON.stringify(schemaObj);
+  document.head.appendChild(script);
+}
+
+function updateProductSeoAndSchema(p, reviews = []) {
+  if (!p) return;
+  const canonicalUrl = `${SEO_SITE_ORIGIN}/product.html?id=${encodeURIComponent(p.id)}`;
+  const firstPhoto = getProductMediaList(p).find(m => !isVideoMedia(m) && !m.startsWith("data:")) || "";
+  const absImg = firstPhoto
+    ? (firstPhoto.startsWith("http") ? firstPhoto : `${SEO_SITE_ORIGIN}/${firstPhoto.replace(/^\/+/, "")}`)
+    : SEO_DEFAULT_IMAGE;
+  const pageTitle = `${p.name} (₹${Number(p.price).toLocaleString("en-IN")}) | Divine Ray by Bhagyashree, Akola`;
+  const pageDesc = p.desc || `Shop ${p.name} at Divine Ray by Bhagyashree, Jawahar Nagar Square, Akola.`;
+
+  document.title = pageTitle;
+  upsertCanonicalLink(canonicalUrl);
+  upsertMetaTag("name", "description", pageDesc);
+  upsertMetaTag("property", "og:type", "product");
+  upsertMetaTag("property", "og:url", canonicalUrl);
+  upsertMetaTag("property", "og:title", pageTitle);
+  upsertMetaTag("property", "og:description", pageDesc);
+  upsertMetaTag("property", "og:image", absImg);
+  upsertMetaTag("name", "twitter:title", pageTitle);
+  upsertMetaTag("name", "twitter:description", pageDesc);
+  upsertMetaTag("name", "twitter:image", absImg);
+
+  const schemaData = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "name": p.name,
+    "sku": p.id,
+    "category": p.category,
+    "description": pageDesc,
+    "image": [absImg],
+    "brand": {
+      "@type": "Brand",
+      "name": "Divine Ray by Bhagyashree"
+    },
+    "offers": {
+      "@type": "Offer",
+      "url": canonicalUrl,
+      "priceCurrency": "INR",
+      "price": String(p.price),
+      "availability": p.stock === "Out of Stock"
+        ? "https://schema.org/OutOfStock"
+        : "https://schema.org/InStock",
+      "itemCondition": "https://schema.org/NewCondition",
+      "seller": {
+        "@type": "ClothingStore",
+        "name": "Divine Ray by Bhagyashree",
+        "url": `${SEO_SITE_ORIGIN}/`
+      }
+    }
+  };
+
+  const revCount = Array.isArray(reviews) && reviews.length ? reviews.length : Number(p.reviewCount || 0);
+  const avgRating = Array.isArray(reviews) && reviews.length
+    ? Number((reviews.reduce((s, r) => s + Number(r.rating || 5), 0) / reviews.length).toFixed(1))
+    : Number(p.avgRating || 0);
+  if (revCount > 0 && avgRating > 0) {
+    schemaData.aggregateRating = {
+      "@type": "AggregateRating",
+      "ratingValue": String(avgRating),
+      "reviewCount": String(revCount)
+    };
+  }
+
+  let script = document.getElementById("drProductSchema");
+  if (!script) {
+    script = document.createElement("script");
+    script.type = "application/ld+json";
+    script.id = "drProductSchema";
+    document.head.appendChild(script);
+  }
+  script.textContent = JSON.stringify(schemaData);
+}
+
+/* =====================================================================
    MULTIPAGE BOOTSTRAPPER
 ===================================================================== */
 document.addEventListener("DOMContentLoaded", () => {
   injectGlobalShell();
+  injectLocalBusinessSchema();
   applySavedA11y();
   updateHeaderBadges();
 
