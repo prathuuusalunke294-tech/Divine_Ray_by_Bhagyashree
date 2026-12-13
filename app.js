@@ -681,6 +681,86 @@ function observeViewportVideos(root = document) {
   vids.forEach(v => _gridVideoObserver.observe(v));
 }
 
+function clearVideoTapOverlay(vid) {
+  const host = vid?.parentElement;
+  if (!host) return;
+  host.querySelectorAll(".video-tap-play-btn").forEach(b => b.remove());
+}
+
+function showVideoTapOverlay(vid) {
+  const host = vid?.parentElement;
+  if (!host || host.querySelector(".video-tap-play-btn")) return;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "video-tap-play-btn";
+  btn.setAttribute("aria-label", "Play saree video");
+  btn.innerHTML = "▶ Tap to Play";
+  btn.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    vid.muted = true;
+    vid.loop = true;
+    vid.playsInline = true;
+    const p = vid.play();
+    if (p && typeof p.then === "function") {
+      p.then(() => clearVideoTapOverlay(vid)).catch(() => {});
+    } else {
+      clearVideoTapOverlay(vid);
+    }
+  });
+  host.appendChild(btn);
+}
+
+function tryPlayVideoSafe(vid, allowTapFallback = true) {
+  if (!vid) return;
+  vid.loop = true;
+  vid.playsInline = true;
+  if (!vid.dataset.playBound) {
+    vid.dataset.playBound = "1";
+    vid.addEventListener("playing", () => clearVideoTapOverlay(vid));
+  }
+  const p = vid.play();
+  if (p && typeof p.catch === "function") {
+    p.catch(() => {
+      vid.muted = true;
+      const p2 = vid.play();
+      if (p2 && typeof p2.catch === "function") {
+        p2.catch(() => {
+          // iPhone Low Power Mode or strict WebView autoplay block -> show crisp 1-tap play pill
+          if (allowTapFallback) showVideoTapOverlay(vid);
+        });
+      }
+    });
+  }
+}
+
+function resumeVisibleVideosOnReturn() {
+  if (document.hidden) return;
+  if (state.currentPage === "product") {
+    syncPdpSlideVideoPlayback(_pdpActiveIdx);
+  }
+  document.querySelectorAll("video[data-viewport-play='1']").forEach(v => {
+    const r = v.getBoundingClientRect();
+    const visible = r.bottom > 0 && r.top < (window.innerHeight || 800);
+    if (visible && v.getAttribute("src") && v.paused) {
+      tryPlayVideoSafe(v, false);
+    }
+  });
+}
+
+if (!window._drVisibilityVideoHooked) {
+  window._drVisibilityVideoHooked = true;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      pauseAllPdpVideos();
+      document.querySelectorAll("video[data-viewport-play='1']").forEach(v => { if (!v.paused) v.pause(); });
+    } else {
+      resumeVisibleVideosOnReturn();
+    }
+  });
+  window.addEventListener("pageshow", () => resumeVisibleVideosOnReturn());
+}
+
 function generateWovenSVG(prod) {
   const [c1, c2, c3] = prod.palette || ["#6A1D30", "#D4AF5A", "#1C0C12"];
   const uid = (prod.id || "dr").replace(/[^a-zA-Z0-9]/g, "") + Math.floor(Math.random() * 999);
@@ -741,7 +821,8 @@ function renderMediaTag(src, altText = "Divine Ray Creation", withMuteBtn = fals
   const optimizedSrc = optimizeCloudinaryImageUrl(clean, variant);
   const priorityAttr = opts.highPriority ? ` fetchpriority="high"` : "";
   const loadAttr = isEager ? `loading="eager"${priorityAttr}` : `loading="lazy"`;
-  return `<img src="${escapeHTML(optimizedSrc)}" alt="${escapeHTML(altText)}" ${loadAttr} decoding="async" onload="this.classList.add('img-ready')" />`;
+  const decodeAttr = isEager ? `decoding="auto"` : `decoding="async"`;
+  return `<img src="${escapeHTML(optimizedSrc)}" alt="${escapeHTML(altText)}" ${loadAttr} ${decodeAttr} onload="this.classList.add('img-ready')" />`;
 }
 
 function renderProductMedia(prod, variant = "card", eager = false) {
@@ -789,6 +870,14 @@ function refreshPdpCache() {
   _pdpTotalSlides = _pdpCache.slides.length || 1;
 }
 
+function scrollThumbIntoStripHorizontally(thumbEl) {
+  const strip = document.getElementById("pdpThumbs");
+  if (!strip || !thumbEl) return;
+  const targetLeft = thumbEl.offsetLeft - (strip.clientWidth - thumbEl.offsetWidth) / 2;
+  const maxLeft = Math.max(0, strip.scrollWidth - strip.clientWidth);
+  strip.scrollLeft = Math.max(0, Math.min(targetLeft, maxLeft));
+}
+
 function setPdpIndicatorsOnly(activeIdx) {
   _pdpActiveIdx = activeIdx;
   if (_pdpCache.counter) _pdpCache.counter.textContent = `${activeIdx + 1} / ${_pdpTotalSlides}`;
@@ -798,9 +887,7 @@ function setPdpIndicatorsOnly(activeIdx) {
   for (let i = 0; i < _pdpCache.thumbs.length; i++) {
     const isAct = i === activeIdx;
     _pdpCache.thumbs[i].classList.toggle("active", isAct);
-    if (isAct && _pdpCache.thumbs[i].scrollIntoView) {
-      _pdpCache.thumbs[i].scrollIntoView({ behavior: "auto", inline: "nearest", block: "nearest" });
-    }
+    if (isAct) scrollThumbIntoStripHorizontally(_pdpCache.thumbs[i]);
   }
 }
 
@@ -826,13 +913,9 @@ function syncPdpSlideVideoPlayback(activeIdx) {
         vid.load();
       }
       if (vid.paused) {
-        const p = vid.play();
-        if (p && typeof p.catch === "function") {
-          p.catch(() => {
-            vid.muted = true;
-            vid.play().catch(() => {});
-          });
-        }
+        tryPlayVideoSafe(vid, true);
+      } else {
+        clearVideoTapOverlay(vid);
       }
     } else if (!vid.paused) {
       vid.pause();
@@ -878,6 +961,19 @@ function prewarmPdpSlideBitmaps() {
   schedule(bufferVideos);
 }
 
+function jumpPdpTrackInstantly(track, targetLeft) {
+  // Temporarily disable scroll-snap for 1 frame so Safari & Firefox never bounce back mid-jump
+  track.style.scrollSnapType = "none";
+  try {
+    track.scrollTo({ left: targetLeft, behavior: "instant" });
+  } catch {
+    track.scrollLeft = targetLeft;
+  }
+  requestAnimationFrame(() => {
+    track.style.scrollSnapType = "";
+  });
+}
+
 function scrollToPdpSlide(idx) {
   if (!_pdpCache.track) refreshPdpCache();
   const track = _pdpCache.track;
@@ -893,8 +989,8 @@ function scrollToPdpSlide(idx) {
   // Instant zero-lag jump for random/non-adjacent clicks; native smooth slide for adjacent steps
   const targetLeft = targetIdx * track.clientWidth;
   if (distance > 1) {
-    _pdpScrollLockUntil = performance.now() + 120;
-    track.scrollLeft = targetLeft;
+    _pdpScrollLockUntil = performance.now() + 140;
+    jumpPdpTrackInstantly(track, targetLeft);
     requestAnimationFrame(() => syncPdpSlideVideoPlayback(targetIdx));
   } else {
     _pdpScrollLockUntil = performance.now() + 360;
@@ -909,6 +1005,71 @@ function stepPdpSlide(delta) {
   if (!_pdpCache.track) refreshPdpCache();
   if (!_pdpTotalSlides) return;
   scrollToPdpSlide((_pdpActiveIdx + delta + _pdpTotalSlides) % _pdpTotalSlides);
+}
+
+let _pdpResizeTimer = null;
+function realignPdpOnResize() {
+  if (state.currentPage !== "product") return;
+  clearTimeout(_pdpResizeTimer);
+  _pdpResizeTimer = setTimeout(() => {
+    const track = document.getElementById("pdpSwipeTrack");
+    if (!track) return;
+    _pdpScrollLockUntil = performance.now() + 150;
+    jumpPdpTrackInstantly(track, _pdpActiveIdx * track.clientWidth);
+  }, 120);
+}
+
+if (!window._drPdpResizeHooked) {
+  window._drPdpResizeHooked = true;
+  window.addEventListener("resize", realignPdpOnResize, { passive: true });
+  window.addEventListener("orientationchange", realignPdpOnResize, { passive: true });
+}
+
+function bindDesktopMouseDragSwipe(track) {
+  if (!track || track.dataset.mouseDragBound) return;
+  track.dataset.mouseDragBound = "1";
+  let isDown = false, startX = 0, startScroll = 0, dragged = false;
+
+  track.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    if (e.target.closest("button, a")) return;
+    isDown = true;
+    dragged = false;
+    startX = e.clientX;
+    startScroll = track.scrollLeft;
+    track.classList.add("is-dragging");
+    track.style.scrollSnapType = "none";
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    if (!isDown) return;
+    const dx = e.clientX - startX;
+    if (Math.abs(dx) > 6) dragged = true;
+    track.scrollLeft = startScroll - dx;
+  });
+
+  const finishDrag = (e) => {
+    if (!isDown) return;
+    isDown = false;
+    track.classList.remove("is-dragging");
+    const dx = (e?.clientX ?? startX) - startX;
+    const w = track.clientWidth || 1;
+    let target = _pdpActiveIdx;
+    if (dragged && Math.abs(dx) > Math.min(70, w * 0.16)) {
+      target = Math.max(0, Math.min(_pdpActiveIdx + (dx < 0 ? 1 : -1), _pdpTotalSlides - 1));
+    }
+    track.style.scrollSnapType = "";
+    _pdpScrollLockUntil = performance.now() + 340;
+    pauseAllPdpVideos();
+    setPdpIndicatorsOnly(target);
+    track.scrollTo({ left: target * w, behavior: "smooth" });
+    setTimeout(() => {
+      if (_pdpActiveIdx === target) syncPdpSlideVideoPlayback(target);
+    }, 220);
+  };
+
+  window.addEventListener("pointerup", finishDrag);
+  window.addEventListener("pointercancel", finishDrag);
 }
 
 function bindPdpSwipeObserver() {
@@ -953,8 +1114,26 @@ function bindPdpSwipeObserver() {
     }, { passive: true });
   }
 
+  bindDesktopMouseDragSwipe(track);
   syncPdpSlideVideoPlayback(0);
   prewarmPdpSlideBitmaps();
+}
+
+function copyTextUniversalFallback(text) {
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return Boolean(ok);
+  } catch {
+    return false;
+  }
 }
 
 async function shareCurrentProduct(id) {
@@ -967,12 +1146,20 @@ async function shareCurrentProduct(id) {
     url
   };
   if (navigator.share) {
-    try { await navigator.share(shareData); return; } catch {}
+    try { await navigator.share(shareData); return; } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
   }
-  try {
-    await navigator.clipboard.writeText(url);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast("Product link copied! Ready to share 🔗");
+      return;
+    } catch {}
+  }
+  if (copyTextUniversalFallback(url)) {
     showToast("Product link copied! Ready to share 🔗");
-  } catch {
+  } else {
     showToast(url);
   }
 }
@@ -1352,6 +1539,37 @@ function hexToRgb(hex) {
   return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
 }
 
+function isRestrictedInAppWebView() {
+  const ua = navigator.userAgent || "";
+  return /Instagram|FBAN|FBAV|WhatsApp|Line\/|Snapchat|Twitter|MicroMessenger|; wv\)/i.test(ua);
+}
+
+async function saveOrSharePdfDocument(doc, filename, successMsg) {
+  const inApp = isRestrictedInAppWebView();
+  if (inApp) {
+    try {
+      const pdfBlob = doc.output("blob");
+      const pdfFile = new File([pdfBlob], filename, { type: "application/pdf" });
+      if (navigator.canShare && navigator.canShare({ files: [pdfFile] }) && navigator.share) {
+        await navigator.share({ files: [pdfFile], title: filename });
+        showToast(successMsg);
+        return;
+      }
+      const blobUrl = URL.createObjectURL(pdfBlob);
+      const win = window.open(blobUrl, "_blank", "noopener");
+      if (win) {
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+        showToast("Opened PDF — tap Share or Save to store on your phone 📄");
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+  }
+  doc.save(filename);
+  showToast(successMsg);
+}
+
 async function generateOrderInvoicePDF(orderId) {
   if (!window.jspdf?.jsPDF) {
     showToast("PDF engine is still loading — please tap again in a second.");
@@ -1524,8 +1742,7 @@ async function generateOrderInvoicePDF(orderId) {
   doc.setFontSize(8);
   doc.text("Divine Ray by Bhagyashree  •  Jawahar Nagar Square, Akola  •  WhatsApp 7977990075", W / 2, H - 10, { align: "center" });
 
-  doc.save(`DivineRay_Receipt_${order.id}.pdf`);
-  showToast(`Downloaded Receipt for ${order.id} 📄`);
+  await saveOrSharePdfDocument(doc, `DivineRay_Receipt_${order.id}.pdf`, `Downloaded Receipt for ${order.id} 📄`);
 }
 
 async function generateWhatsappCataloguePDF() {
@@ -1705,8 +1922,7 @@ async function generateWhatsappCataloguePDF() {
     doc.text("To order or book a Live Video Preview, WhatsApp 7977990075  •  Strict No Return, No Exchange Policy", W / 2, H - 4.8, { align: "center" });
   }
 
-  doc.save(`DivineRay_WhatsApp_Catalogue_${new Date().toISOString().slice(0, 10)}.pdf`);
-  showToast("WhatsApp Catalogue PDF downloaded! Ready to share 📄");
+  await saveOrSharePdfDocument(doc, `DivineRay_WhatsApp_Catalogue_${new Date().toISOString().slice(0, 10)}.pdf`, "WhatsApp Catalogue PDF downloaded! Ready to share 📄");
 }
 
 /* =====================================================================
@@ -1763,7 +1979,7 @@ function productCardHTML(p, cardIdx = 99) {
   const url = productUrl(p.id);
   const firstMedia = mediaList[0] || "";
   const cardBgStyle = getInstantMediaBackdropStyle(firstMedia, "card");
-  const isAboveFold = typeof cardIdx === "number" && cardIdx < 4;
+  const isAboveFold = typeof cardIdx === "number" && cardIdx < 16;
 
   return `
     <article class="product-card">
@@ -4671,7 +4887,7 @@ function injectProAuthStyles() {
       position: fixed; left: 50%; bottom: 5.5rem; transform: translateX(-50%);
       width: min(92vw, 390px); z-index: 3500; padding: 0.9rem 1.05rem; border-radius: 16px;
       background: rgba(22, 12, 17, 0.96); border: 1px solid rgba(243, 220, 159, 0.42);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55); backdrop-filter: blur(14px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
     }
     .dr-upload-hud-head { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; font-size: 0.82rem; color: #fff; margin-bottom: 0.45rem; }
     .dr-upload-hud-head strong { color: #F3DC9F; font-size: 0.86rem; }
@@ -4709,49 +4925,111 @@ function injectProAuthStyles() {
       font-weight: 700; cursor: pointer;
     }
     .gallery-mini-btn.rep:hover { background: rgba(125, 35, 55, 0.78); }
-    /* ===== 60FPS GPU SWIPE, IMAGE SHIMMER & ZERO-JANK MOBILE ENGINE ===== */
+    /* ===== CROSS-BROWSER 60FPS ENGINE (DESKTOP FROSTED GLASS + LIGHTWEIGHT GLOWS + iOS/MOBILE FIXES) ===== */
+    /* Replace heavy GPU filter:blur() orbs on desktop with crisp static radial-gradient glows (keeps luxury ambience at 0% GPU cost) */
+    .orb, .orb-1, .orb-2 {
+      animation: none !important;
+      filter: none !important;
+      pointer-events: none !important;
+    }
+    .orb-1 {
+      background: radial-gradient(circle at center, rgba(168, 50, 75, 0.28) 0%, rgba(125, 35, 55, 0.12) 45%, rgba(16, 8, 12, 0) 72%) !important;
+    }
+    .orb-2 {
+      background: radial-gradient(circle at center, rgba(212, 175, 90, 0.20) 0%, rgba(168, 50, 75, 0.09) 45%, rgba(16, 8, 12, 0) 72%) !important;
+    }
     .pdp-swipe-track {
-      transform: translateZ(0);
       -webkit-overflow-scrolling: touch;
       overscroll-behavior-x: contain;
       scroll-snap-type: x mandatory;
-      contain: layout style;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .pdp-swipe-track::-webkit-scrollbar,
+    .pdp-thumbs::-webkit-scrollbar {
+      display: none;
+    }
+    .pdp-thumbs {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .pdp-swipe-track { cursor: grab; }
+      .pdp-swipe-track.is-dragging { cursor: grabbing; user-select: none; }
     }
     .pdp-slide {
+      position: relative;
       scroll-snap-align: start;
       scroll-snap-stop: always;
-      transform: translateZ(0);
-      contain: layout paint style;
-      background: linear-gradient(110deg, #1a0d13 25%, #27131d 50%, #1a0d13 75%);
-    }
-    .pdp-slide img, .pdp-slide video, .product-media img, .product-media video {
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-      transform: translateZ(0);
-    }
-    .pdp-thumb {
-      contain: layout paint style;
-      transform: translateZ(0);
+      background-color: #1a0d13;
     }
     .pdp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .product-media {
-      background: linear-gradient(110deg, #1a0d13 25%, #27131d 50%, #1a0d13 75%);
-      contain: layout paint style;
+      background-color: #1a0d13;
     }
     .product-card {
-      contain: layout style paint;
-      content-visibility: auto;
-      contain-intrinsic-size: 340px 440px;
+      content-visibility: visible !important;
+      contain: none !important;
+    }
+    .video-tap-play-btn {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      z-index: 6; background: rgba(20, 10, 15, 0.86); color: #F3DC9F;
+      border: 1px solid rgba(243, 220, 159, 0.6); border-radius: 999px;
+      padding: 0.55rem 1.15rem; font-size: 0.84rem; font-weight: 700;
+      letter-spacing: 0.04em; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .pdp-sticky-bar {
+      padding-bottom: calc(0.65rem + env(safe-area-inset-bottom, 0px)) !important;
+    }
+    .dr-upload-hud {
+      bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
     }
     @media (max-width: 900px), (hover: none) {
-      .orb, .orb-1, .orb-2 {
-        animation: none !important;
-        filter: blur(42px) !important;
-        opacity: 0.22 !important;
-        pointer-events: none;
+      /* Eliminate mobile GPU blur & backdrop-filter tile readbacks (keeps desktop frosted glass untouched!) */
+      .orb, .orb-1, .orb-2, .ambient-grid {
+        display: none !important;
       }
-      .ambient-grid { display: none !important; }
-      .product-card, .lux-card { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+      header,
+      .hero-showcase,
+      .hero-policy-pill,
+      .product-card,
+      .lux-card,
+      .lux-card-highlight,
+      .product-cat-tag,
+      .wish-btn,
+      .product-media-count,
+      .card-rating-pill,
+      .ig-float,
+      .wa-float,
+      .pdp-arrow,
+      .pdp-counter,
+      .pdp-mute-btn,
+      .pdp-sticky-bar {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      .product-card,
+      .lux-card,
+      .hero-showcase {
+        background: rgba(28, 14, 20, 0.94) !important;
+      }
+      .product-cat-tag,
+      .product-media-count,
+      .card-rating-pill,
+      .wish-btn,
+      .pdp-counter,
+      .pdp-mute-btn {
+        background: rgba(20, 10, 15, 0.88) !important;
+      }
+      /* Prevent iOS Safari viewport auto-zoom when tapping form fields */
+      input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+      select,
+      textarea {
+        font-size: max(16px, 1rem) !important;
+      }
+      .ig-float, .wa-float {
+        margin-bottom: env(safe-area-inset-bottom, 0px);
+      }
     }
     @media (max-width: 560px) { .ot-label { font-size: 0.62rem; } .ot-dot { width: 21px; height: 21px; font-size: 0.64rem; } }
   `;
@@ -4941,4 +5219,13 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 });
 
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeAllOverlays(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closeAllOverlays(); return; }
+  if (state.currentPage === "product" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+    const tag = (document.activeElement?.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select") return;
+    if (document.getElementById("overlay")?.classList.contains("open")) return;
+    e.preventDefault();
+    stepPdpSlide(e.key === "ArrowRight" ? 1 : -1);
+  }
+});
