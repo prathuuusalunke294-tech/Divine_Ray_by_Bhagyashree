@@ -2020,7 +2020,7 @@ footer a:hover { color: var(--gold-light); }
 .product-media img.dr-fade-img,
 .hero-motif img.dr-fade-img,
 .pdp-slide img.dr-fade-img {
-  opacity: 0;
+  opacity: 1;
   transition: opacity 0.28s ease-out;
 }
 .product-media img.dr-fade-img.img-ready,
