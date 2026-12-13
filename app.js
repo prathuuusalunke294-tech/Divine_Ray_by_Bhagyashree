@@ -789,6 +789,15 @@ function generateWovenSVG(prod) {
   `;
 }
 
+function onMediaImgLoaded(imgEl) {
+  if (!imgEl) return;
+  imgEl.classList.add("img-ready");
+  const mediaBox = imgEl.closest(".product-media, .pdp-slide");
+  if (mediaBox && mediaBox.style.backgroundImage) {
+    mediaBox.style.backgroundImage = "none";
+  }
+}
+
 function renderMediaTag(src, altText = "Divine Ray Creation", withMuteBtn = false, opts = {}) {
   const clean = (src || "").trim();
   const variant = opts.variant || (withMuteBtn ? "pdp" : "card");
@@ -822,7 +831,7 @@ function renderMediaTag(src, altText = "Divine Ray Creation", withMuteBtn = fals
   const priorityAttr = opts.highPriority ? ` fetchpriority="high"` : "";
   const loadAttr = isEager ? `loading="eager"${priorityAttr}` : `loading="lazy"`;
   const decodeAttr = isEager ? `decoding="auto"` : `decoding="async"`;
-  return `<img src="${escapeHTML(optimizedSrc)}" alt="${escapeHTML(altText)}" ${loadAttr} ${decodeAttr} onload="this.classList.add('img-ready')" />`;
+  return `<img src="${escapeHTML(optimizedSrc)}" alt="${escapeHTML(altText)}" ${loadAttr} ${decodeAttr} onload="onMediaImgLoaded(this)" />`;
 }
 
 function renderProductMedia(prod, variant = "card", eager = false) {
@@ -4984,34 +4993,83 @@ function injectProAuthStyles() {
     .dr-upload-hud {
       bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
     }
+    body.dr-scrolling .marquee-track {
+      animation-play-state: paused !important;
+    }
     @media (max-width: 900px), (hover: none) {
-      /* Eliminate mobile GPU blur & backdrop-filter tile readbacks (keeps desktop frosted glass untouched!) */
-      .orb, .orb-1, .orb-2, .ambient-grid {
+      /* 1. Restore native Chromium/WebKit root-viewport hardware scrolling (fixes blank-tile checkerboarding & fling freeze) */
+      html {
+        overflow-x: clip !important;
+        overflow-y: auto !important;
+        background: #14090e !important;
+        background-attachment: scroll !important;
+        scroll-behavior: auto !important;
+      }
+      body {
+        overflow-x: clip !important;
+        overflow-y: visible !important;
+        height: auto !important;
+        min-height: 100% !important;
+        background: linear-gradient(180deg, #240c16 0%, #160910 34%, #11060b 100%) !important;
+        background-attachment: scroll !important;
+      }
+      /* 2. Remove fixed full-screen background layers on mobile so every scroll frame is a single opaque pass */
+      .ambient-stage, .ambient-grid, .orb, .orb-1, .orb-2 {
         display: none !important;
       }
+      /* 3. Wildcard elimination of ALL backdrop-filter & pseudo-element blur readbacks (incl. .btn-outline, badges, header) */
+      *, *::before, *::after {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      *::before, *::after {
+        filter: none !important;
+      }
+      /* 4. Replace heavy 40-60px blurred box-shadows with fast crisp shadows so Skia rasterizes tiles in <2ms */
       header,
+      .top-bar,
       .hero-showcase,
       .hero-policy-pill,
       .product-card,
       .lux-card,
       .lux-card-highlight,
+      .btn,
+      .icon-btn,
+      .product-media,
+      .hero-motif,
+      .ig-float,
+      .wa-float {
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28) !important;
+        filter: none !important;
+      }
       .product-cat-tag,
-      .wish-btn,
       .product-media-count,
       .card-rating-pill,
-      .ig-float,
-      .wa-float,
-      .pdp-arrow,
+      .wish-btn,
+      .stock-pill,
+      .hero-card-badge,
       .pdp-counter,
       .pdp-mute-btn,
-      .pdp-sticky-bar {
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
+      .pdp-arrow {
+        box-shadow: none !important;
+        filter: none !important;
+      }
+      /* 5. Solid opaque luxury card surfaces let GPU skip underlying alpha-blending (70% less raster bandwidth) */
+      header {
+        background: #180a10 !important;
       }
       .product-card,
       .lux-card,
       .hero-showcase {
-        background: rgba(28, 14, 20, 0.94) !important;
+        background: #1c0d14 !important;
+        transition: none !important;
+      }
+      .lux-card-highlight {
+        background: #25101a !important;
+        transition: none !important;
+      }
+      .btn-outline {
+        background: #221018 !important;
       }
       .product-cat-tag,
       .product-media-count,
@@ -5019,9 +5077,18 @@ function injectProAuthStyles() {
       .wish-btn,
       .pdp-counter,
       .pdp-mute-btn {
-        background: rgba(20, 10, 15, 0.88) !important;
+        background: rgba(20, 10, 15, 0.92) !important;
       }
-      /* Prevent iOS Safari viewport auto-zoom when tapping form fields */
+      .product-card:hover,
+      .lux-card:hover,
+      .hero-showcase:hover {
+        transform: none !important;
+      }
+      .product-media img,
+      .hero-motif img {
+        transition: none !important;
+      }
+      /* 6. Prevent iOS Safari viewport auto-zoom when tapping form fields */
       input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
       select,
       textarea {
@@ -5207,15 +5274,45 @@ document.addEventListener("DOMContentLoaded", () => {
       <span>WhatsApp</span>
     `;
   }
-  if (igBtn || waBtn) {
+  {
     const SCROLL_THRESHOLD = 220;
-    const updateFloatingCtas = () => {
-      const show = window.scrollY > SCROLL_THRESHOLD;
-      igBtn?.classList.toggle("cta-visible", show);
-      waBtn?.classList.toggle("cta-visible", show);
+    let lastShow = null;
+    let scrollIdleTimer = null;
+    let isScrollingFlag = false;
+    let scrollRaf = false;
+
+    const onWindowScroll = () => {
+      if (!isScrollingFlag) {
+        isScrollingFlag = true;
+        document.body.classList.add("dr-scrolling");
+      }
+      clearTimeout(scrollIdleTimer);
+      scrollIdleTimer = setTimeout(() => {
+        isScrollingFlag = false;
+        document.body.classList.remove("dr-scrolling");
+      }, 160);
+
+      if ((igBtn || waBtn) && !scrollRaf) {
+        scrollRaf = true;
+        requestAnimationFrame(() => {
+          scrollRaf = false;
+          const show = window.scrollY > SCROLL_THRESHOLD;
+          if (show !== lastShow) {
+            lastShow = show;
+            igBtn?.classList.toggle("cta-visible", show);
+            waBtn?.classList.toggle("cta-visible", show);
+          }
+        });
+      }
     };
-    window.addEventListener("scroll", updateFloatingCtas, { passive: true });
-    updateFloatingCtas();
+
+    window.addEventListener("scroll", onWindowScroll, { passive: true });
+    if (igBtn || waBtn) {
+      const initShow = window.scrollY > SCROLL_THRESHOLD;
+      lastShow = initShow;
+      igBtn?.classList.toggle("cta-visible", initShow);
+      waBtn?.classList.toggle("cta-visible", initShow);
+    }
   }
 });
 

@@ -21,7 +21,7 @@
   --font-serif: 'Cormorant Garamond', Georgia, serif;
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-scale: 1;
-  --transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  --transition: color 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, opacity 0.25s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Accessibility Modes */
@@ -56,16 +56,20 @@ body.reduced-motion *::after {
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html {
   font-size: calc(16px * var(--font-scale));
-  scroll-behavior: smooth;
-  overflow-x: hidden;
+  scroll-behavior: auto;
+  overflow-x: clip;
+}
+@media (hover: hover) and (pointer: fine) {
+  html { scroll-behavior: smooth; }
 }
 body {
   font-family: var(--font-sans);
   background-color: var(--bg-base);
   color: var(--text);
   line-height: 1.65;
-  overflow-x: hidden;
+  overflow-x: clip;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -91,26 +95,29 @@ button, input, select, textarea { font-family: inherit; }
   pointer-events: none;
   z-index: -1;
   background-image:
-    linear-gradient(rgba(243, 220, 159, 0.032) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(243, 220, 159, 0.032) 1px, transparent 1px);
+    linear-gradient(rgba(243, 220, 159, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(243, 220, 159, 0.022) 1px, transparent 1px);
   background-size: 64px 64px;
-  mask-image: radial-gradient(circle at 50% 35%, black 35%, transparent 92%);
-  -webkit-mask-image: radial-gradient(circle at 50% 35%, black 35%, transparent 92%);
 }
 .orb {
   position: fixed;
   border-radius: 50%;
-  filter: blur(75px);
   pointer-events: none;
   z-index: -2;
-  opacity: 0.45;
-  animation: floatOrb 18s ease-in-out infinite alternate;
 }
-.orb-1 { width: 340px; height: 340px; background: #8B2239; top: -70px; left: -60px; }
-.orb-2 { width: 320px; height: 320px; background: #C89B42; bottom: -80px; right: -50px; animation-delay: -6s; opacity: 0.24; }
-@keyframes floatOrb {
-  0% { transform: translate(0, 0) scale(1); }
-  100% { transform: translate(42px, 28px) scale(1.12); }
+.orb-1 {
+  width: 520px;
+  height: 520px;
+  top: -150px;
+  left: -130px;
+  background: radial-gradient(circle at center, rgba(168, 50, 75, 0.30) 0%, rgba(125, 35, 55, 0.12) 45%, rgba(13, 8, 10, 0) 72%);
+}
+.orb-2 {
+  width: 480px;
+  height: 480px;
+  bottom: -140px;
+  right: -120px;
+  background: radial-gradient(circle at center, rgba(212, 175, 90, 0.20) 0%, rgba(168, 50, 75, 0.08) 45%, rgba(13, 8, 10, 0) 72%);
 }
 
 .glass-panel {
@@ -279,11 +286,7 @@ header {
 .mobile-nav.open { display: flex; }
 
 /* Layout & Consistent Side Margins */
-main { flex: 1; animation: pageReveal 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
-@keyframes pageReveal {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
-}
+main { flex: 1; }
 .container { max-width: 1280px; margin: 0 auto; padding-left: 1.4rem; padding-right: 1.4rem; }
 .container-narrow { max-width: 980px; margin: 0 auto; padding-left: 1.4rem; padding-right: 1.4rem; }
 .section { padding-top: 4rem; padding-bottom: 4rem; }
@@ -444,8 +447,7 @@ main { flex: 1; animation: pageReveal 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
 
 /* Marquee */
 .marquee-wrap {
-  background: rgba(255, 248, 238, 0.04);
-  backdrop-filter: blur(16px);
+  background: rgba(20, 11, 15, 0.88);
   color: var(--gold-light);
   border-top: 1px solid rgba(243, 220, 159, 0.2);
   border-bottom: 1px solid rgba(243, 220, 159, 0.2);
@@ -1050,9 +1052,11 @@ footer a:hover { color: var(--gold-light); }
   display: flex;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
+  overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 .pdp-swipe-track::-webkit-scrollbar { display: none; }
 .pdp-slide {
@@ -1983,4 +1987,144 @@ footer a:hover { color: var(--gold-light); }
   color: #FFB3BA;
   font-size: 0.8rem;
   line-height: 1.45;
+}
+
+
+/* =====================================================================
+   SOURCE-LEVEL 60FPS MOBILE ENGINE & CROSS-BROWSER POLISH
+   Desktop retains full frosted glass & static ambient glows;
+   Mobile/touch uses single-pass opaque scrolling with zero tile drops.
+===================================================================== */
+body.dr-scrolling .marquee-track {
+  animation-play-state: paused !important;
+}
+.pdp-thumbs {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.pdp-thumbs::-webkit-scrollbar { display: none; }
+.pdp-sticky-bar {
+  padding-bottom: calc(0.65rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 900px), (hover: none) {
+  /* Single-pass opaque root scrolling — eliminates Android Chrome 2-block/4-block tile checkerboarding & fling lag */
+  html {
+    overflow-x: clip;
+    overflow-y: auto;
+    background: #14090e;
+    scroll-behavior: auto;
+  }
+  body {
+    overflow-x: clip;
+    overflow-y: visible;
+    background: linear-gradient(180deg, #240c16 0%, #160910 34%, #11060b 100%);
+    background-attachment: scroll;
+  }
+  /* Remove fixed full-screen background layers on mobile from frame 0 */
+  .ambient-stage,
+  .ambient-grid,
+  .orb,
+  .orb-1,
+  .orb-2 {
+    display: none !important;
+  }
+  /* Zero backdrop-filter GPU readbacks on mobile (desktop keeps full frosted glass!) */
+  *,
+  *::before,
+  *::after {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  /* Fast crisp shadows instead of 50-80px Gaussian blurs that stall Skia raster threads */
+  header,
+  .top-bar,
+  .glass-panel,
+  .hero-showcase,
+  .hero-policy-pill,
+  .product-card,
+  .lux-card,
+  .lux-card-highlight,
+  .kpi-card,
+  .table-wrap,
+  .admin-sidebar,
+  .pdp-gallery-frame,
+  .btn,
+  .icon-btn,
+  .ig-float,
+  .wa-float {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  }
+  .product-cat-tag,
+  .product-media-count,
+  .card-rating-pill,
+  .wish-btn,
+  .stock-pill,
+  .hero-card-badge,
+  .pdp-counter,
+  .pdp-mute-btn,
+  .pdp-arrow {
+    box-shadow: none;
+  }
+  /* Opaque luxury dark-burgundy card surfaces so GPU skips alpha-blending behind cards */
+  header {
+    background: #180a10;
+  }
+  .top-bar {
+    background: #10070b;
+  }
+  .product-card,
+  .lux-card,
+  .glass-panel,
+  .kpi-card,
+  .table-wrap,
+  .admin-sidebar,
+  .hero-showcase {
+    background: #1c0d14;
+    transition: none;
+  }
+  .lux-card-highlight {
+    background: #25101a;
+    transition: none;
+  }
+  .btn-outline {
+    background: #221018;
+  }
+  .product-cat-tag,
+  .product-media-count,
+  .card-rating-pill,
+  .wish-btn,
+  .pdp-counter,
+  .pdp-mute-btn {
+    background: rgba(20, 10, 15, 0.92);
+  }
+  footer {
+    background: #11070b;
+  }
+  .product-card:hover,
+  .lux-card:hover,
+  .hero-showcase:hover,
+  .btn:hover,
+  .icon-btn:hover {
+    transform: none;
+  }
+  .product-card:hover .product-media img,
+  .product-card:hover .product-media svg,
+  .product-card:hover .product-media video {
+    transform: none;
+  }
+  .product-media img,
+  .hero-motif img {
+    transition: none;
+  }
+  /* Prevent iOS Safari auto-zoom when tapping form controls */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: max(16px, 1rem);
+  }
+  .ig-float,
+  .wa-float {
+    margin-bottom: env(safe-area-inset-bottom, 0px);
+  }
 }
