@@ -794,8 +794,72 @@ function onMediaImgLoaded(imgEl) {
   imgEl.classList.add("img-ready");
   const mediaBox = imgEl.closest(".product-media, .pdp-slide");
   if (mediaBox && mediaBox.style.backgroundImage) {
-    mediaBox.style.backgroundImage = "none";
+    setTimeout(() => {
+      if (imgEl.complete && imgEl.naturalWidth > 0) {
+        mediaBox.style.backgroundImage = "none";
+      }
+    }, 450);
   }
+}
+
+function hydrateReadyImages(root = document) {
+  (root || document).querySelectorAll("img.dr-fade-img").forEach(img => {
+    if (img.complete && img.naturalWidth > 0) {
+      img.classList.add("img-ready");
+      const mediaBox = img.closest(".product-media, .pdp-slide");
+      if (mediaBox && mediaBox.style.backgroundImage) {
+        mediaBox.style.backgroundImage = "none";
+      }
+    }
+  });
+}
+
+let _drRevealObserver = null;
+function initSmoothScrollReveal(root = document) {
+  const container = root || document;
+  const targets = Array.from(
+    container.querySelectorAll(".product-card, .lux-card, .lux-card-highlight, .review-card, .info-tile")
+  ).filter(el => !el.dataset.drRevealInit);
+
+  if (!targets.length) return;
+
+  const reduced = document.body.classList.contains("reduced-motion");
+  const vh = window.innerHeight || 800;
+
+  if (reduced || !("IntersectionObserver" in window)) {
+    targets.forEach(el => {
+      el.dataset.drRevealInit = "1";
+      el.classList.add("dr-revealed");
+    });
+    return;
+  }
+
+  if (!_drRevealObserver) {
+    _drRevealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting || entry.boundingClientRect.top < (window.innerHeight || 800)) {
+          const el = entry.target;
+          el.classList.add("dr-revealed");
+          _drRevealObserver.unobserve(el);
+        }
+      });
+    }, { threshold: 0.01, rootMargin: "0px 0px 60px 0px" });
+  }
+
+  targets.forEach((el, idx) => {
+    el.dataset.drRevealInit = "1";
+    const rect = el.getBoundingClientRect();
+    // Already visible or above the current scroll position -> show immediately with zero flash
+    if (rect.top < vh + 40) {
+      el.classList.add("dr-revealed");
+      return;
+    }
+    el.classList.add("dr-reveal");
+    // Gentle micro-stagger for adjacent cards (capped at 120ms so fast scrolls stay snappy)
+    const delayMs = (idx % 3) * 45;
+    if (delayMs) el.style.transitionDelay = `${delayMs}ms`;
+    _drRevealObserver.observe(el);
+  });
 }
 
 function renderMediaTag(src, altText = "Divine Ray Creation", withMuteBtn = false, opts = {}) {
@@ -831,7 +895,8 @@ function renderMediaTag(src, altText = "Divine Ray Creation", withMuteBtn = fals
   const priorityAttr = opts.highPriority ? ` fetchpriority="high"` : "";
   const loadAttr = isEager ? `loading="eager"${priorityAttr}` : `loading="lazy"`;
   const decodeAttr = isEager ? `decoding="auto"` : `decoding="async"`;
-  return `<img src="${escapeHTML(optimizedSrc)}" alt="${escapeHTML(altText)}" ${loadAttr} ${decodeAttr} onload="onMediaImgLoaded(this)" />`;
+  const fadeCls = variant === "thumb" ? "" : ` class="dr-fade-img"`;
+  return `<img${fadeCls} src="${escapeHTML(optimizedSrc)}" alt="${escapeHTML(altText)}" ${loadAttr} ${decodeAttr} onload="onMediaImgLoaded(this)" onerror="this.classList.add('img-ready')" />`;
 }
 
 function renderProductMedia(prod, variant = "card", eager = false) {
@@ -1357,7 +1422,9 @@ function renderProductPage() {
       similar = [...similar, ...others];
     }
     simGrid.innerHTML = similar.slice(0, 4).map(productCardHTML).join("");
+    hydrateReadyImages(simGrid);
     observeViewportVideos(simGrid);
+    initSmoothScrollReveal(simGrid);
   }
 
   // Auto-fill reviewer name if signed in
@@ -1367,6 +1434,7 @@ function renderProductPage() {
   }
 
   document.getElementById("pdpReviewsSection").style.display = "block";
+  hydrateReadyImages(container);
   bindPdpSwipeObserver();
   loadProductReviews(p.id);
 }
@@ -2024,12 +2092,14 @@ function renderHome() {
   if (featuredEl) {
     const featured = state.products.filter(p => p.featured).slice(0, 4);
     featuredEl.innerHTML = (featured.length ? featured : state.products.slice(0, 4)).map(productCardHTML).join("");
+    hydrateReadyImages(featuredEl);
     observeViewportVideos(featuredEl);
+    initSmoothScrollReveal(featuredEl);
   }
   const heroSlot = document.getElementById("heroArtSlot");
   if (heroSlot) {
     const heroProd = state.products.find(p => p.name.toLowerCase().includes("paithani")) || state.products[0];
-    if (heroProd) heroSlot.innerHTML = `<a href="${productUrl(heroProd.id)}" style="display:block;width:100%;height:100%;">${renderProductMedia(heroProd, "hero")}</a>`;
+    if (heroProd) { heroSlot.innerHTML = `<a href="${productUrl(heroProd.id)}" style="display:block;width:100%;height:100%;">${renderProductMedia(heroProd, "hero")}</a>`; hydrateReadyImages(heroSlot); }
   }
 }
 
@@ -2073,7 +2143,9 @@ function renderShop() {
   grid.innerHTML = list.length
     ? list.map(productCardHTML).join("")
     : `<div class="lux-card" style="grid-column:1/-1; text-align:center;">No pieces match your current filter. Try adjusting your search or price slider.</div>`;
+  hydrateReadyImages(grid);
   observeViewportVideos(grid);
+  initSmoothScrollReveal(grid);
 }
 
 function openQuickView(id) {
@@ -4993,110 +5065,26 @@ function injectProAuthStyles() {
     .dr-upload-hud {
       bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
     }
-    body.dr-scrolling .marquee-track {
-      animation-play-state: paused !important;
+    /* Fallback reveal & fade styles in case style.css is still cached briefly */
+    .product-media img.dr-fade-img,
+    .hero-motif img.dr-fade-img,
+    .pdp-slide img.dr-fade-img {
+      opacity: 0;
+      transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    @media (max-width: 900px), (hover: none) {
-      /* 1. Restore native Chromium/WebKit root-viewport hardware scrolling (fixes blank-tile checkerboarding & fling freeze) */
-      html {
-        overflow-x: clip !important;
-        overflow-y: auto !important;
-        background: #14090e !important;
-        background-attachment: scroll !important;
-        scroll-behavior: auto !important;
-      }
-      body {
-        overflow-x: clip !important;
-        overflow-y: visible !important;
-        height: auto !important;
-        min-height: 100% !important;
-        background: linear-gradient(180deg, #240c16 0%, #160910 34%, #11060b 100%) !important;
-        background-attachment: scroll !important;
-      }
-      /* 2. Remove fixed full-screen background layers on mobile so every scroll frame is a single opaque pass */
-      .ambient-stage, .ambient-grid, .orb, .orb-1, .orb-2 {
-        display: none !important;
-      }
-      /* 3. Wildcard elimination of ALL backdrop-filter & pseudo-element blur readbacks (incl. .btn-outline, badges, header) */
-      *, *::before, *::after {
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
-      }
-      *::before, *::after {
-        filter: none !important;
-      }
-      /* 4. Replace heavy 40-60px blurred box-shadows with fast crisp shadows so Skia rasterizes tiles in <2ms */
-      header,
-      .top-bar,
-      .hero-showcase,
-      .hero-policy-pill,
-      .product-card,
-      .lux-card,
-      .lux-card-highlight,
-      .btn,
-      .icon-btn,
-      .product-media,
-      .hero-motif,
-      .ig-float,
-      .wa-float {
-        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28) !important;
-        filter: none !important;
-      }
-      .product-cat-tag,
-      .product-media-count,
-      .card-rating-pill,
-      .wish-btn,
-      .stock-pill,
-      .hero-card-badge,
-      .pdp-counter,
-      .pdp-mute-btn,
-      .pdp-arrow {
-        box-shadow: none !important;
-        filter: none !important;
-      }
-      /* 5. Solid opaque luxury card surfaces let GPU skip underlying alpha-blending (70% less raster bandwidth) */
-      header {
-        background: #180a10 !important;
-      }
-      .product-card,
-      .lux-card,
-      .hero-showcase {
-        background: #1c0d14 !important;
-        transition: none !important;
-      }
-      .lux-card-highlight {
-        background: #25101a !important;
-        transition: none !important;
-      }
-      .btn-outline {
-        background: #221018 !important;
-      }
-      .product-cat-tag,
-      .product-media-count,
-      .card-rating-pill,
-      .wish-btn,
-      .pdp-counter,
-      .pdp-mute-btn {
-        background: rgba(20, 10, 15, 0.92) !important;
-      }
-      .product-card:hover,
-      .lux-card:hover,
-      .hero-showcase:hover {
-        transform: none !important;
-      }
-      .product-media img,
-      .hero-motif img {
-        transition: none !important;
-      }
-      /* 6. Prevent iOS Safari viewport auto-zoom when tapping form fields */
-      input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
-      select,
-      textarea {
-        font-size: max(16px, 1rem) !important;
-      }
-      .ig-float, .wa-float {
-        margin-bottom: env(safe-area-inset-bottom, 0px);
-      }
+    .product-media img.dr-fade-img.img-ready,
+    .hero-motif img.dr-fade-img.img-ready,
+    .pdp-slide img.dr-fade-img.img-ready {
+      opacity: 1;
+    }
+    .dr-reveal {
+      opacity: 0;
+      transform: translate3d(0, 22px, 0);
+      transition: opacity 0.56s cubic-bezier(0.22, 1, 0.36, 1), transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .dr-reveal.dr-revealed {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
     }
     @media (max-width: 560px) { .ot-label { font-size: 0.62rem; } .ot-dot { width: 21px; height: 21px; font-size: 0.64rem; } }
   `;
@@ -5274,46 +5262,32 @@ document.addEventListener("DOMContentLoaded", () => {
       <span>WhatsApp</span>
     `;
   }
-  {
+  if (igBtn || waBtn) {
     const SCROLL_THRESHOLD = 220;
     let lastShow = null;
-    let scrollIdleTimer = null;
-    let isScrollingFlag = false;
     let scrollRaf = false;
 
-    const onWindowScroll = () => {
-      if (!isScrollingFlag) {
-        isScrollingFlag = true;
-        document.body.classList.add("dr-scrolling");
-      }
-      clearTimeout(scrollIdleTimer);
-      scrollIdleTimer = setTimeout(() => {
-        isScrollingFlag = false;
-        document.body.classList.remove("dr-scrolling");
-      }, 160);
-
-      if ((igBtn || waBtn) && !scrollRaf) {
-        scrollRaf = true;
-        requestAnimationFrame(() => {
-          scrollRaf = false;
-          const show = window.scrollY > SCROLL_THRESHOLD;
-          if (show !== lastShow) {
-            lastShow = show;
-            igBtn?.classList.toggle("cta-visible", show);
-            waBtn?.classList.toggle("cta-visible", show);
-          }
-        });
+    const updateCtas = () => {
+      scrollRaf = false;
+      const show = window.scrollY > SCROLL_THRESHOLD;
+      if (show !== lastShow) {
+        lastShow = show;
+        igBtn?.classList.toggle("cta-visible", show);
+        waBtn?.classList.toggle("cta-visible", show);
       }
     };
 
-    window.addEventListener("scroll", onWindowScroll, { passive: true });
-    if (igBtn || waBtn) {
-      const initShow = window.scrollY > SCROLL_THRESHOLD;
-      lastShow = initShow;
-      igBtn?.classList.toggle("cta-visible", initShow);
-      waBtn?.classList.toggle("cta-visible", initShow);
-    }
+    window.addEventListener("scroll", () => {
+      if (!scrollRaf) {
+        scrollRaf = true;
+        requestAnimationFrame(updateCtas);
+      }
+    }, { passive: true });
+    updateCtas();
   }
+
+  // Soft fade + slide-up scroll reveal for page cards & sections (one-time, never re-hides)
+  initSmoothScrollReveal(document);
 });
 
 document.addEventListener("keydown", e => {

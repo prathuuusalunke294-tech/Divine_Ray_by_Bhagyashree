@@ -57,7 +57,7 @@ body.reduced-motion *::after {
 html {
   font-size: calc(16px * var(--font-scale));
   scroll-behavior: auto;
-  overflow-x: clip;
+  background-color: var(--bg-base);
 }
 @media (hover: hover) and (pointer: fine) {
   html { scroll-behavior: smooth; }
@@ -67,11 +67,13 @@ body {
   background-color: var(--bg-base);
   color: var(--text);
   line-height: 1.65;
-  overflow-x: clip;
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+}
+#siteHeader, main, #siteFooter {
+  overflow-x: clip;
 }
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font-family: inherit; }
@@ -459,13 +461,20 @@ main { flex: 1; }
   display: inline-flex;
   gap: 2.4rem;
   animation: marqueeScroll 36s linear infinite;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   font-family: var(--font-serif);
   font-size: 1.18rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .marquee-track span::before { content: '✦'; margin-right: 2.4rem; color: var(--gold); }
-@keyframes marqueeScroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+@keyframes marqueeScroll {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
 
 /* Filter Bar & Inputs */
 .filter-bar {
@@ -1991,13 +2000,10 @@ footer a:hover { color: var(--gold-light); }
 
 
 /* =====================================================================
-   SOURCE-LEVEL 60FPS MOBILE ENGINE & CROSS-BROWSER POLISH
+   SEAMLESS FADE/SLIDE REVEAL, SOFT IMAGE LOADING & 60/120FPS MOBILE ENGINE
    Desktop retains full frosted glass & static ambient glows;
-   Mobile/touch uses single-pass opaque scrolling with zero tile drops.
+   Mobile uses true native root scrolling + targeted opaque surfaces.
 ===================================================================== */
-body.dr-scrolling .marquee-track {
-  animation-play-state: paused !important;
-}
 .pdp-thumbs {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -2007,21 +2013,53 @@ body.dr-scrolling .marquee-track {
   padding-bottom: calc(0.65rem + env(safe-area-inset-bottom, 0px));
 }
 
+/* Smooth soft fade-in for images (already-cached images start ready at opacity 1) */
+.product-media img.dr-fade-img,
+.hero-motif img.dr-fade-img,
+.pdp-slide img.dr-fade-img {
+  opacity: 0;
+  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.product-media img.dr-fade-img.img-ready,
+.hero-motif img.dr-fade-img.img-ready,
+.pdp-slide img.dr-fade-img.img-ready {
+  opacity: 1;
+}
+
+/* Silky one-time scroll-triggered soft fade + slide-up reveal */
+.dr-reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition:
+    opacity 0.56s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.dr-reveal.dr-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+body.reduced-motion .dr-reveal,
+body.reduced-motion .product-media img.dr-fade-img,
+body.reduced-motion .hero-motif img.dr-fade-img,
+body.reduced-motion .pdp-slide img.dr-fade-img {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+
 @media (max-width: 900px), (hover: none) {
-  /* Single-pass opaque root scrolling — eliminates Android Chrome 2-block/4-block tile checkerboarding & fling lag */
-  html {
-    overflow-x: clip;
-    overflow-y: auto;
-    background: #14090e;
+  /* 1. True native root viewport scrolling (solid color = 0ms clear, URL bar hides smoothly, full pre-tiling) */
+  html,
+  body {
+    background-color: #11060b;
+    background-image: none;
     scroll-behavior: auto;
   }
-  body {
-    overflow-x: clip;
-    overflow-y: visible;
-    background: linear-gradient(180deg, #240c16 0%, #160910 34%, #11060b 100%);
-    background-attachment: scroll;
+  /* Subtle burgundy boutique glow ONLY behind top hero (zero 5000px full-page gradient bitmap) */
+  .hero {
+    background: radial-gradient(ellipse at 50% 0%, rgba(145, 36, 62, 0.30) 0%, rgba(17, 6, 11, 0) 72%);
   }
-  /* Remove fixed full-screen background layers on mobile from frame 0 */
+  /* 2. Disable fixed full-screen background layers on mobile (desktop keeps full glows & grid) */
   .ambient-stage,
   .ambient-grid,
   .orb,
@@ -2029,14 +2067,40 @@ body.dr-scrolling .marquee-track {
   .orb-2 {
     display: none !important;
   }
-  /* Zero backdrop-filter GPU readbacks on mobile (desktop keeps full frosted glass!) */
-  *,
-  *::before,
-  *::after {
+  /* 3. Targeted backdrop-filter removal on glass classes (no slow universal * selector; desktop keeps frosted glass!) */
+  header,
+  .top-bar,
+  .glass-panel,
+  .hero-showcase,
+  .hero-policy-pill,
+  .product-card,
+  .lux-card,
+  .lux-card-highlight,
+  .kpi-card,
+  .table-wrap,
+  .admin-sidebar,
+  .mobile-nav,
+  .icon-btn,
+  .btn-outline,
+  .product-cat-tag,
+  .wish-btn,
+  .product-media-count,
+  .card-rating-pill,
+  .pdp-mute-btn,
+  .pdp-counter,
+  .pdp-arrow,
+  .pdp-sticky-bar,
+  .ig-float,
+  .wa-float,
+  .overlay,
+  .drawer,
+  .modal,
+  .toast,
+  footer {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
-  /* Fast crisp shadows instead of 50-80px Gaussian blurs that stall Skia raster threads */
+  /* 4. Fast crisp shadows so Skia rasterizes tiles in <2ms */
   header,
   .top-bar,
   .glass-panel,
@@ -2066,13 +2130,9 @@ body.dr-scrolling .marquee-track {
   .pdp-arrow {
     box-shadow: none;
   }
-  /* Opaque luxury dark-burgundy card surfaces so GPU skips alpha-blending behind cards */
-  header {
-    background: #180a10;
-  }
-  .top-bar {
-    background: #10070b;
-  }
+  /* 5. Solid opaque luxury dark-burgundy card surfaces (skips alpha-blending behind cards) */
+  header { background: #180a10; }
+  .top-bar { background: #10070b; }
   .product-card,
   .lux-card,
   .glass-panel,
@@ -2081,15 +2141,9 @@ body.dr-scrolling .marquee-track {
   .admin-sidebar,
   .hero-showcase {
     background: #1c0d14;
-    transition: none;
   }
-  .lux-card-highlight {
-    background: #25101a;
-    transition: none;
-  }
-  .btn-outline {
-    background: #221018;
-  }
+  .lux-card-highlight { background: #25101a; }
+  .btn-outline { background: #221018; }
   .product-cat-tag,
   .product-media-count,
   .card-rating-pill,
@@ -2098,9 +2152,7 @@ body.dr-scrolling .marquee-track {
   .pdp-mute-btn {
     background: rgba(20, 10, 15, 0.92);
   }
-  footer {
-    background: #11070b;
-  }
+  footer { background: #11070b; }
   .product-card:hover,
   .lux-card:hover,
   .hero-showcase:hover,
@@ -2113,11 +2165,7 @@ body.dr-scrolling .marquee-track {
   .product-card:hover .product-media video {
     transform: none;
   }
-  .product-media img,
-  .hero-motif img {
-    transition: none;
-  }
-  /* Prevent iOS Safari auto-zoom when tapping form controls */
+  /* 6. Prevent iOS Safari viewport auto-zoom when tapping form controls */
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
   select,
   textarea {
