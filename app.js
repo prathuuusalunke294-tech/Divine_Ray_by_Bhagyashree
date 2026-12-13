@@ -305,7 +305,7 @@ function renderSiteHeader() {
       <div class="nav-wrap">
         <a class="brand" href="index.html" aria-label="Divine Ray Home">
           <div class="brand-monogram">
-            <img src="logo.png" alt="Divine Ray Logo" />
+            <img src="logo.png" alt="Divine Ray Logo" data-dr-variant="logo" onload="downscaleOversizedImageIfNeeded(this, 'logo')" />
           </div>
           <div class="brand-text">
             <span class="brand-title">DIVINE RAY</span>
@@ -592,18 +592,30 @@ function optimizeCloudinaryImageUrl(src, variant = "card") {
   const s = String(src || "").trim();
   if (!s || !s.includes("res.cloudinary.com/") || !s.includes("/image/upload/")) return s;
   const transforms = {
-    blur:  "c_limit,w_48,e_blur:250,f_auto,q_auto:eco",
+    blur:  "c_limit,w_48,h_64,e_blur:250,f_auto,q_auto:eco",
     thumb: "c_fill,w_200,h_200,g_auto,f_auto,q_auto:eco",
-    card:  "c_limit,w_720,f_auto,q_auto:good",
-    hero:  "c_limit,w_960,f_auto,q_auto:good",
-    pdp:   "c_limit,w_1200,f_auto,q_auto:best"
+    card:  "c_limit,w_640,h_760,f_auto,q_auto:good",
+    hero:  "c_limit,w_760,h_760,f_auto,q_auto:good",
+    pdp:   "c_limit,w_1080,h_1440,f_auto,q_auto:best"
   };
   const tr = transforms[variant] || transforms.card;
-  // Normalize any existing transform segment before /v12345/
+  // 1. Standard Cloudinary URL with /v123456/ version segment (replaces any prior transform cleanly)
   if (/\/image\/upload\/(?:[^/]+\/)?v(\d+)\//.test(s)) {
     return s.replace(/\/image\/upload\/(?:[^/]+\/)?v(\d+)\//, `/image/upload/${tr}/v$1/`);
   }
-  return s.replace("/image/upload/", `/image/upload/${tr}/`);
+  // 2. Versionless Cloudinary URL that already has a transform segment (contains comma or transform prefix)
+  const parts = s.split("/image/upload/");
+  if (parts.length === 2) {
+    const rest = parts[1];
+    const slashIdx = rest.indexOf("/");
+    const firstSeg = slashIdx > -1 ? rest.slice(0, slashIdx) : "";
+    const isTransformSeg = firstSeg && (firstSeg.includes(",") || /^(?:c|w|h|f|q|e|g|dpr|ar)_/i.test(firstSeg));
+    if (isTransformSeg) {
+      return `${parts[0]}/image/upload/${tr}/${rest.slice(slashIdx + 1)}`;
+    }
+    return `${parts[0]}/image/upload/${tr}/${rest}`;
+  }
+  return s;
 }
 
 function getInstantMediaBackdropStyle(src, variant = "pdp") {
@@ -621,12 +633,17 @@ function getCloudinaryVideoPoster(src, variant = "pdp") {
   if (!s.includes("res.cloudinary.com/") || !s.includes("/video/upload/")) return "";
   const posterTr = {
     thumb: "so_auto,c_fill,w_200,h_200,g_auto,f_jpg,q_auto:eco",
-    card:  "so_auto,c_limit,w_640,f_jpg,q_auto:good",
-    hero:  "so_auto,c_limit,w_840,f_jpg,q_auto:good",
-    pdp:   "so_auto,c_limit,w_900,f_jpg,q_auto:good"
-  }[variant] || "so_auto,c_limit,w_900,f_jpg,q_auto:good";
+    card:  "so_auto,c_limit,w_640,h_760,f_jpg,q_auto:good",
+    hero:  "so_auto,c_limit,w_760,h_760,f_jpg,q_auto:good",
+    pdp:   "so_auto,c_limit,w_900,h_1200,f_jpg,q_auto:good"
+  }[variant] || "so_auto,c_limit,w_900,h_1200,f_jpg,q_auto:good";
+  if (/\/video\/upload\/(?:[^/]+\/)?v(\d+)\//.test(s)) {
+    return s
+      .replace(/\/video\/upload\/(?:[^/]+\/)?v(\d+)\//, `/video/upload/${posterTr}/v$1/`)
+      .replace(/\.(mp4|mov|webm|m4v|3gp)(\?.*)?$/i, ".jpg");
+  }
   return s
-    .replace(/\/video\/upload\/(?:[^/]+\/)?v(\d+)\//, `/video/upload/${posterTr}/v$1/`)
+    .replace("/video/upload/", `/video/upload/${posterTr}/`)
     .replace(/\.(mp4|mov|webm|m4v|3gp)(\?.*)?$/i, ".jpg");
 }
 
@@ -789,32 +806,186 @@ function generateWovenSVG(prod) {
   `;
 }
 
+/* ===== UNIVERSAL LEGACY / NON-CLOUDINARY IMAGE GPU DOWNSCALER =====
+   Automatically compresses oversized pre-Cloudinary (/uploads/...) or
+   high-MP local images into exact-ratio screen-sized GPU bitmaps (~1.2 MB
+   instead of 48-96 MB) with silent fallback if CORS blocks pixel access. */
+const _drDownscaledCache = new Map();
+const _drDownscaleInFlight = new Map();
+const _DR_VARIANT_BOUNDS = {
+  logo:  { maxW: 160,  maxH: 160,  q: 0.86 },
+  thumb: { maxW: 220,  maxH: 220,  q: 0.80 },
+  card:  { maxW: 680,  maxH: 820,  q: 0.84 },
+  hero:  { maxW: 800,  maxH: 800,  q: 0.85 },
+  pdp:   { maxW: 1120, maxH: 1480, q: 0.88 }
+};
+
+function isSameOriginOrDataImage(url) {
+  if (!url) return false;
+  if (url.startsWith("data:image/")) return true;
+  try {
+    return new URL(url, location.href).origin === location.origin;
+  } catch {
+    return false;
+  }
+}
+
+function renderDrawableToBlobUrl(drawable, tw, th, quality) {
+  return new Promise((resolve) => {
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = tw;
+      canvas.height = th;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return resolve(null);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(drawable, 0, 0, tw, th);
+      canvas.toBlob((blob) => {
+        resolve(blob ? URL.createObjectURL(blob) : null);
+      }, "image/jpeg", quality);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function downscaleOversizedImageIfNeeded(imgEl, variant = "card") {
+  if (!imgEl || imgEl.dataset.drDownscaled === "1") return;
+  const origSrc = imgEl.dataset.origSrc || imgEl.getAttribute("src") || "";
+  if (!origSrc || origSrc.startsWith("blob:") || origSrc.includes("res.cloudinary.com/") || /\.svg(\?|$)/i.test(origSrc)) {
+    return;
+  }
+  const bounds = _DR_VARIANT_BOUNDS[variant] || _DR_VARIANT_BOUNDS.card;
+  const nw = imgEl.naturalWidth || 0;
+  const nh = imgEl.naturalHeight || 0;
+  if (!nw || !nh) return;
+  // Only downscale when significantly larger than the slot needs
+  if (nw <= bounds.maxW * 1.15 && nh <= bounds.maxH * 1.15) {
+    imgEl.dataset.drDownscaled = "1";
+    return;
+  }
+
+  const cacheKey = `${origSrc}|${variant}`;
+  if (_drDownscaledCache.has(cacheKey)) {
+    const cachedUrl = _drDownscaledCache.get(cacheKey);
+    imgEl.dataset.drDownscaled = "1";
+    if (cachedUrl && imgEl.src !== cachedUrl) imgEl.src = cachedUrl;
+    return;
+  }
+
+  imgEl.dataset.drDownscaled = "1";
+  const scale = Math.min(bounds.maxW / nw, bounds.maxH / nh, 1);
+  const tw = Math.max(1, Math.round(nw * scale));
+  const th = Math.max(1, Math.round(nh * scale));
+
+  let job = _drDownscaleInFlight.get(cacheKey);
+  if (!job) {
+    job = (async () => {
+      try {
+        // Fast path: same-origin (logo.png) or data: URI — zero extra network request
+        if (isSameOriginOrDataImage(origSrc)) {
+          return await renderDrawableToBlobUrl(imgEl, tw, th, bounds.q);
+        }
+        // Cross-origin legacy image (e.g., PythonAnywhere /uploads/...) via CORS fetch
+        const resp = await fetch(origSrc, { mode: "cors", credentials: "omit" });
+        if (!resp.ok) return null;
+        const rawBlob = await resp.blob();
+        if (typeof createImageBitmap === "function") {
+          let bmp = null;
+          try {
+            bmp = await createImageBitmap(rawBlob, { resizeWidth: tw, resizeHeight: th, resizeQuality: "high" });
+          } catch {
+            bmp = await createImageBitmap(rawBlob);
+          }
+          const outUrl = await renderDrawableToBlobUrl(bmp, tw, th, bounds.q);
+          try { bmp.close(); } catch {}
+          return outUrl;
+        }
+        return await new Promise((resolve) => {
+          const tmpUrl = URL.createObjectURL(rawBlob);
+          const tmpImg = new Image();
+          tmpImg.onload = async () => {
+            const outUrl = await renderDrawableToBlobUrl(tmpImg, tw, th, bounds.q);
+            URL.revokeObjectURL(tmpUrl);
+            resolve(outUrl);
+          };
+          tmpImg.onerror = () => { URL.revokeObjectURL(tmpUrl); resolve(null); };
+          tmpImg.src = tmpUrl;
+        });
+      } catch {
+        // If CORS blocks pixel access, leave original image visible untouched
+        return null;
+      } finally {
+        _drDownscaleInFlight.delete(cacheKey);
+      }
+    })();
+    _drDownscaleInFlight.set(cacheKey, job);
+  }
+
+  const downscaledUrl = await job;
+  if (downscaledUrl) {
+    _drDownscaledCache.set(cacheKey, downscaledUrl);
+    if (document.contains(imgEl) && imgEl.src !== downscaledUrl) {
+      imgEl.classList.add("img-ready");
+      imgEl.src = downscaledUrl;
+    }
+  }
+}
+
 function onMediaImgLoaded(imgEl) {
   if (!imgEl) return;
   imgEl.classList.add("img-ready");
-  const mediaBox = imgEl.closest(".product-media, .pdp-slide");
+  const mediaBox = imgEl.closest(".product-media, .pdp-slide, .hero-motif");
   if (mediaBox && mediaBox.style.backgroundImage) {
     setTimeout(() => {
       if (imgEl.complete && imgEl.naturalWidth > 0) {
         mediaBox.style.backgroundImage = "none";
       }
-    }, 450);
+    }, 340);
   }
+  const variant = imgEl.dataset.drVariant || "card";
+  downscaleOversizedImageIfNeeded(imgEl, variant);
 }
 
 function hydrateReadyImages(root = document) {
-  (root || document).querySelectorAll("img.dr-fade-img").forEach(img => {
+  const scope = root || document;
+  const imgs = scope.querySelectorAll("img.dr-fade-img, img[data-dr-variant]");
+  imgs.forEach(img => {
     if (img.complete && img.naturalWidth > 0) {
       img.classList.add("img-ready");
-      const mediaBox = img.closest(".product-media, .pdp-slide");
+      const mediaBox = img.closest(".product-media, .pdp-slide, .hero-motif");
       if (mediaBox && mediaBox.style.backgroundImage) {
         mediaBox.style.backgroundImage = "none";
       }
+      downscaleOversizedImageIfNeeded(img, img.dataset.drVariant || "card");
     }
   });
+  // Safety net: ensure no image stays stuck hidden if a mobile WebView drops an onload event
+  setTimeout(() => {
+    scope.querySelectorAll("img.dr-fade-img:not(.img-ready)").forEach(img => {
+      if (img.complete) img.classList.add("img-ready");
+    });
+  }, 1500);
 }
 
+/* ===== SPEED-AWARE ZERO-BLANK SOFT GLIDE REVEAL =====
+   Cards are ALWAYS opacity 1 by default (zero dim/blank frames on fast flings).
+   During gentle browsing scroll, entering cards glide softly in and release
+   their temporary animation layer immediately on finish. */
 let _drRevealObserver = null;
+let _drLastRevealY = 0;
+let _drLastRevealT = 0;
+
+function playGentleGlide(el) {
+  if (!el || el.dataset.drRevealDone) return;
+  el.dataset.drRevealDone = "1";
+  el.classList.add("dr-glide-in");
+  const cleanup = () => el.classList.remove("dr-glide-in");
+  el.addEventListener("animationend", cleanup, { once: true });
+  setTimeout(cleanup, 420);
+}
+
 function initSmoothScrollReveal(root = document) {
   const container = root || document;
   const targets = Array.from(
@@ -829,35 +1000,46 @@ function initSmoothScrollReveal(root = document) {
   if (reduced || !("IntersectionObserver" in window)) {
     targets.forEach(el => {
       el.dataset.drRevealInit = "1";
-      el.classList.add("dr-revealed");
+      el.dataset.drRevealDone = "1";
     });
     return;
   }
 
   if (!_drRevealObserver) {
+    _drLastRevealY = window.scrollY || 0;
+    _drLastRevealT = performance.now();
     _drRevealObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting || entry.boundingClientRect.top < (window.innerHeight || 800)) {
-          const el = entry.target;
-          el.classList.add("dr-revealed");
-          _drRevealObserver.unobserve(el);
+      const now = performance.now();
+      const y = window.scrollY || 0;
+      const dt = Math.max(16, now - _drLastRevealT);
+      const speedPxPerSec = Math.abs(y - _drLastRevealY) / (dt / 1000);
+      _drLastRevealY = y;
+      _drLastRevealT = now;
+
+      const entering = entries.filter(e => e.isIntersecting);
+      if (!entering.length) return;
+
+      // On fast flings (>1200 px/s or 3+ cards sweeping in together), skip animation so scroll stays 100% flat & instant
+      const isFastFling = speedPxPerSec > 1200 || entering.length >= 3;
+      entering.forEach(entry => {
+        const el = entry.target;
+        _drRevealObserver.unobserve(el);
+        if (isFastFling) {
+          el.dataset.drRevealDone = "1";
+        } else {
+          playGentleGlide(el);
         }
       });
-    }, { threshold: 0.01, rootMargin: "0px 0px 60px 0px" });
+    }, { threshold: 0.04, rootMargin: "0px 0px 40px 0px" });
   }
 
-  targets.forEach((el, idx) => {
+  targets.forEach(el => {
     el.dataset.drRevealInit = "1";
     const rect = el.getBoundingClientRect();
-    // Already visible or above the current scroll position -> show immediately with zero flash
-    if (rect.top < vh + 40) {
-      el.classList.add("dr-revealed");
+    if (rect.top < vh) {
+      el.dataset.drRevealDone = "1";
       return;
     }
-    el.classList.add("dr-reveal");
-    // Gentle micro-stagger for adjacent cards (capped at 120ms so fast scrolls stay snappy)
-    const delayMs = (idx % 3) * 45;
-    if (delayMs) el.style.transitionDelay = `${delayMs}ms`;
     _drRevealObserver.observe(el);
   });
 }
@@ -892,11 +1074,15 @@ function renderMediaTag(src, altText = "Divine Ray Creation", withMuteBtn = fals
   }
 
   const optimizedSrc = optimizeCloudinaryImageUrl(clean, variant);
+  const cacheKey = `${optimizedSrc}|${variant}`;
+  const cachedBlob = _drDownscaledCache.get(cacheKey);
+  const finalSrc = cachedBlob || optimizedSrc;
+  const downscaledAttr = cachedBlob ? ` data-dr-downscaled="1"` : "";
   const priorityAttr = opts.highPriority ? ` fetchpriority="high"` : "";
   const loadAttr = isEager ? `loading="eager"${priorityAttr}` : `loading="lazy"`;
   const decodeAttr = isEager ? `decoding="auto"` : `decoding="async"`;
-  const fadeCls = variant === "thumb" ? "" : ` class="dr-fade-img"`;
-  return `<img${fadeCls} src="${escapeHTML(optimizedSrc)}" alt="${escapeHTML(altText)}" ${loadAttr} ${decodeAttr} onload="onMediaImgLoaded(this)" onerror="this.classList.add('img-ready')" />`;
+  const fadeCls = variant === "thumb" ? "" : (cachedBlob ? ` class="dr-fade-img img-ready"` : ` class="dr-fade-img"`);
+  return `<img${fadeCls} src="${escapeHTML(finalSrc)}" data-orig-src="${escapeHTML(optimizedSrc)}" data-dr-variant="${escapeHTML(variant)}"${downscaledAttr} alt="${escapeHTML(altText)}" ${loadAttr} ${decodeAttr} onload="onMediaImgLoaded(this)" onerror="this.classList.add('img-ready')" />`;
 }
 
 function renderProductMedia(prod, variant = "card", eager = false) {
@@ -2099,7 +2285,19 @@ function renderHome() {
   const heroSlot = document.getElementById("heroArtSlot");
   if (heroSlot) {
     const heroProd = state.products.find(p => p.name.toLowerCase().includes("paithani")) || state.products[0];
-    if (heroProd) { heroSlot.innerHTML = `<a href="${productUrl(heroProd.id)}" style="display:block;width:100%;height:100%;">${renderProductMedia(heroProd, "hero")}</a>`; hydrateReadyImages(heroSlot); }
+    if (heroProd) {
+      const heroFirst = getProductMediaList(heroProd)[0] || "";
+      const heroBg = !isVideoMedia(heroFirst) && heroFirst.includes("res.cloudinary.com/")
+        ? optimizeCloudinaryImageUrl(heroFirst, "blur")
+        : "";
+      if (heroBg) {
+        heroSlot.style.backgroundImage = `url('${heroBg}')`;
+        heroSlot.style.backgroundSize = "cover";
+        heroSlot.style.backgroundPosition = "center";
+      }
+      heroSlot.innerHTML = `<a href="${productUrl(heroProd.id)}" style="display:block;width:100%;height:100%;">${renderProductMedia(heroProd, "hero")}</a>`;
+      hydrateReadyImages(heroSlot);
+    }
   }
 }
 
@@ -3897,7 +4095,7 @@ function buildOptimizedCloudinaryUrl(cldResponse, isVid) {
   }
   // Deliver crisp HD images via automatic WebP/AVIF + 1200px smart cap (fast mobile decode)
   if (rawUrl.includes("/image/upload/")) {
-    return rawUrl.replace("/image/upload/", "/image/upload/c_limit,w_1200,f_auto,q_auto:good/");
+    return rawUrl.replace("/image/upload/", "/image/upload/c_limit,w_1200,h_1440,f_auto,q_auto:good/");
   }
   return rawUrl;
 }
@@ -5065,26 +5263,24 @@ function injectProAuthStyles() {
     .dr-upload-hud {
       bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
     }
-    /* Fallback reveal & fade styles in case style.css is still cached briefly */
+    /* Fallback soft image fade & speed-aware arrival glide */
     .product-media img.dr-fade-img,
     .hero-motif img.dr-fade-img,
     .pdp-slide img.dr-fade-img {
       opacity: 0;
-      transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.28s ease-out;
     }
     .product-media img.dr-fade-img.img-ready,
     .hero-motif img.dr-fade-img.img-ready,
     .pdp-slide img.dr-fade-img.img-ready {
       opacity: 1;
     }
-    .dr-reveal {
-      opacity: 0;
-      transform: translate3d(0, 22px, 0);
-      transition: opacity 0.56s cubic-bezier(0.22, 1, 0.36, 1), transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+    @keyframes drSoftGlide {
+      from { opacity: 0.58; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-    .dr-reveal.dr-revealed {
-      opacity: 1;
-      transform: translate3d(0, 0, 0);
+    .dr-glide-in {
+      animation: drSoftGlide 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     @media (max-width: 560px) { .ot-label { font-size: 0.62rem; } .ot-dot { width: 21px; height: 21px; font-size: 0.64rem; } }
   `;
@@ -5263,27 +5459,22 @@ document.addEventListener("DOMContentLoaded", () => {
     `;
   }
   if (igBtn || waBtn) {
-    const SCROLL_THRESHOLD = 220;
-    let lastShow = null;
-    let scrollRaf = false;
-
-    const updateCtas = () => {
-      scrollRaf = false;
-      const show = window.scrollY > SCROLL_THRESHOLD;
-      if (show !== lastShow) {
-        lastShow = show;
+    // Zero-scroll-listener CTA reveal using a 1px top sentinel (zero JS execution during fast scroll flings!)
+    if ("IntersectionObserver" in window) {
+      const sentinel = document.createElement("div");
+      sentinel.setAttribute("aria-hidden", "true");
+      sentinel.style.cssText = "position:absolute;top:0;left:0;width:1px;height:220px;pointer-events:none;visibility:hidden;";
+      document.body.prepend(sentinel);
+      const ctaObs = new IntersectionObserver((entries) => {
+        const show = !entries[0].isIntersecting;
         igBtn?.classList.toggle("cta-visible", show);
         waBtn?.classList.toggle("cta-visible", show);
-      }
-    };
-
-    window.addEventListener("scroll", () => {
-      if (!scrollRaf) {
-        scrollRaf = true;
-        requestAnimationFrame(updateCtas);
-      }
-    }, { passive: true });
-    updateCtas();
+      }, { threshold: 0 });
+      ctaObs.observe(sentinel);
+    } else {
+      igBtn?.classList.add("cta-visible");
+      waBtn?.classList.add("cta-visible");
+    }
   }
 
   // Soft fade + slide-up scroll reveal for page cards & sections (one-time, never re-hides)
