@@ -614,7 +614,7 @@ function renderMediaTag(src, altText = "Divine Ray Creation", withMuteBtn = fals
       : "";
     const poster = getCloudinaryVideoPoster(clean);
     const posterAttr = poster ? ` poster="${escapeHTML(poster)}"` : "";
-    return `<video src="${escapeHTML(clean)}"${posterAttr} autoplay muted loop playsinline preload="metadata" onerror="retryCloudinaryVideo(this)" aria-label="${escapeHTML(altText)}"></video>${muteControl}`;
+    return `<video src="${escapeHTML(clean)}"${posterAttr} autoplay muted loop playsinline webkit-playsinline preload="metadata" onerror="retryCloudinaryVideo(this)" aria-label="${escapeHTML(altText)}"></video>${muteControl}`;
   }
   return `<img src="${escapeHTML(clean)}" alt="${escapeHTML(altText)}" loading="lazy" />`;
 }
@@ -663,11 +663,37 @@ function stepPdpSlide(delta) {
   scrollToPdpSlide((current + delta + total) % total);
 }
 
+function syncPdpSlideVideoPlayback(activeIdx) {
+  const track = document.getElementById("pdpSwipeTrack");
+  if (!track) return;
+  const slides = track.querySelectorAll(".pdp-slide");
+  slides.forEach((slide, idx) => {
+    const vid = slide.querySelector("video");
+    if (!vid) return;
+    vid.loop = true;
+    vid.playsInline = true;
+    if (idx === activeIdx) {
+      if (vid.paused) {
+        const p = vid.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => {
+            vid.muted = true;
+            vid.play().catch(() => {});
+          });
+        }
+      }
+    } else if (!vid.paused) {
+      vid.pause();
+    }
+  });
+}
+
 function updatePdpSlideIndicators(activeIdx, total) {
   const counter = document.getElementById("pdpCounter");
   if (counter) counter.textContent = `${activeIdx + 1} / ${total}`;
   document.querySelectorAll("#pdpDots .pdp-dot").forEach((d, i) => d.classList.toggle("active", i === activeIdx));
   document.querySelectorAll("#pdpThumbs .pdp-thumb").forEach((t, i) => t.classList.toggle("active", i === activeIdx));
+  syncPdpSlideVideoPlayback(activeIdx);
 }
 
 function bindPdpSwipeObserver() {
@@ -682,6 +708,7 @@ function bindPdpSwipeObserver() {
       updatePdpSlideIndicators(Math.max(0, Math.min(idx, total - 1)), total);
     }, 60);
   }, { passive: true });
+  syncPdpSlideVideoPlayback(0);
 }
 
 async function shareCurrentProduct(id) {
@@ -3064,6 +3091,75 @@ function openProductEditor(id) {
   openModal("productEditorModal");
 }
 
+let _pendingGalleryReplaceIdx = -1;
+
+function hasEditorCoverMedia() {
+  const d = (document.getElementById("prodUploadedDataUrl")?.value || "").trim();
+  const u = (document.getElementById("prodImgUrl")?.value || "").trim();
+  return Boolean(d || u);
+}
+
+function ensureGalleryReplaceInput() {
+  let inp = document.getElementById("drGalleryReplaceInput");
+  if (!inp) {
+    inp = document.createElement("input");
+    inp.type = "file";
+    inp.id = "drGalleryReplaceInput";
+    inp.accept = "image/*,video/*";
+    inp.style.display = "none";
+    inp.addEventListener("change", handleReplaceGalleryFileChange);
+    document.body.appendChild(inp);
+  }
+  return inp;
+}
+
+function triggerReplaceGalleryItem(idx) {
+  if (idx < 0 || idx >= state.editorGallery.length) return;
+  _pendingGalleryReplaceIdx = idx;
+  const inp = ensureGalleryReplaceInput();
+  inp.value = "";
+  inp.click();
+}
+
+async function handleReplaceGalleryFileChange(event) {
+  const file = event.target.files?.[0];
+  const idx = _pendingGalleryReplaceIdx;
+  _pendingGalleryReplaceIdx = -1;
+  event.target.value = "";
+  if (!file || idx < 0 || idx >= state.editorGallery.length) return;
+
+  const slideNum = hasEditorCoverMedia() ? idx + 2 : idx + 1;
+  showToast(`Replacing Slide #${slideNum}...`);
+  const res = await uploadSingleFileToCloudOrLocal(file);
+  if (res.error) {
+    showToast(res.error);
+    return;
+  }
+  if (res.url) {
+    state.editorGallery[idx] = res.url;
+    renderEditorGallery();
+    showToast(`Slide #${slideNum} replaced! Tap Save & Publish to update store ✓`);
+  }
+}
+
+function moveGalleryItem(idx, delta) {
+  const len = state.editorGallery.length;
+  if (idx < 0 || idx >= len) return;
+  // Moving the first extra slide left (←) swaps it with Slide #1 (Main Cover)
+  if (idx === 0 && delta < 0 && hasEditorCoverMedia()) {
+    setGalleryItemAsCover(0);
+    return;
+  }
+  const target = idx + delta;
+  if (target < 0 || target >= len) return;
+  const tmp = state.editorGallery[idx];
+  state.editorGallery[idx] = state.editorGallery[target];
+  state.editorGallery[target] = tmp;
+  renderEditorGallery();
+  const offset = hasEditorCoverMedia() ? 2 : 1;
+  showToast(`Moved to Slide #${target + offset} — tap Save to keep order`);
+}
+
 function renderEditorGallery() {
   const box = document.getElementById("editorGalleryList");
   if (!box) return;
@@ -3071,17 +3167,39 @@ function renderEditorGallery() {
     box.innerHTML = `<div style="grid-column:1/-1; font-size:0.78rem; color:var(--muted); padding:0.4rem 0;">No extra gallery slides yet. Add multiple photos or drape videos so customers can swipe on the product page.</div>`;
     return;
   }
-  box.innerHTML = state.editorGallery.map((src, idx) => `
-    <div class="gallery-chip-item">
-      <div class="gallery-chip-media">
-        ${isVideoMedia(src) ? `<video src="${escapeHTML(src)}" muted loop playsinline></video>` : `<img src="${escapeHTML(src)}" alt="Slide ${idx + 1}" />`}
+  const hasCover = hasEditorCoverMedia();
+  const total = state.editorGallery.length;
+
+  box.innerHTML = state.editorGallery.map((src, idx) => {
+    const slideNum = hasCover ? idx + 2 : idx + 1;
+    const isVid = isVideoMedia(src);
+    const poster = isVid ? getCloudinaryVideoPoster(src) : "";
+    const posterAttr = poster ? ` poster="${escapeHTML(poster)}"` : "";
+    const disableLeft = idx === 0 && !hasCover;
+    const disableRight = idx === total - 1;
+    const leftTitle = (idx === 0 && hasCover) ? "Move to Slide #1 (Main Cover)" : `Move left to #${slideNum - 1}`;
+
+    return `
+      <div class="gallery-chip-item">
+        <div class="gallery-chip-media">
+          ${isVid
+            ? `<video src="${escapeHTML(src)}"${posterAttr} autoplay muted loop playsinline webkit-playsinline preload="metadata" onerror="retryCloudinaryVideo(this)"></video>`
+            : `<img src="${escapeHTML(src)}" alt="Slide #${slideNum}" />`}
+          <span class="gallery-slide-badge">#${slideNum}</span>
+          ${isVid ? `<span class="gallery-video-badge">▶ Video</span>` : ""}
+        </div>
+        <div class="gallery-seq-row">
+          <button type="button" class="gallery-mini-btn seq" ${disableLeft ? "disabled" : ""} onclick="moveGalleryItem(${idx}, -1)" title="${leftTitle}" aria-label="Move slide left">←</button>
+          <button type="button" class="gallery-mini-btn seq" ${disableRight ? "disabled" : ""} onclick="moveGalleryItem(${idx}, 1)" title="Move right to #${slideNum + 1}" aria-label="Move slide right">→</button>
+        </div>
+        <div class="gallery-chip-actions">
+          <button type="button" class="gallery-mini-btn cover" onclick="setGalleryItemAsCover(${idx})" title="Promote to Slide #1 (Main Cover)">★ #1</button>
+          <button type="button" class="gallery-mini-btn rep" onclick="triggerReplaceGalleryItem(${idx})" title="Replace Slide #${slideNum}">↻</button>
+          <button type="button" class="gallery-mini-btn del" onclick="removeGalleryItem(${idx})" title="Remove Slide #${slideNum}">✕</button>
+        </div>
       </div>
-      <div class="gallery-chip-actions">
-        <button type="button" class="gallery-mini-btn cover" onclick="setGalleryItemAsCover(${idx})" title="Make Main Cover">Cover</button>
-        <button type="button" class="gallery-mini-btn del" onclick="removeGalleryItem(${idx})" title="Remove">✕</button>
-      </div>
-    </div>
-  `).join("");
+    `;
+  }).join("");
 }
 
 function addGalleryUrl() {
@@ -3097,8 +3215,10 @@ function addGalleryUrl() {
 }
 
 function removeGalleryItem(idx) {
+  const slideNum = hasEditorCoverMedia() ? idx + 2 : idx + 1;
   state.editorGallery.splice(idx, 1);
   renderEditorGallery();
+  showToast(`Removed Slide #${slideNum} — tap Save to publish`);
 }
 
 function setGalleryItemAsCover(idx) {
@@ -3116,7 +3236,7 @@ function setGalleryItemAsCover(idx) {
   }
   updateEditorPreview(chosen);
   renderEditorGallery();
-  showToast("Updated main cover image!");
+  showToast("Promoted to Slide #1 (Main Cover) ★");
 }
 
 function compressImageToDataURL(file, maxDim = 760, quality = 0.78) {
@@ -3370,11 +3490,14 @@ async function handleGalleryFilesUpload(event) {
 function updateEditorPreview(src, name = "Divine Ray", palette = null) {
   const box = document.getElementById("editorImgPreview");
   if (!box) return;
+  box.style.position = "relative";
   const cleanSrc = (src || "").trim();
   if (cleanSrc) {
-    box.innerHTML = isVideoMedia(cleanSrc)
+    const isVid = isVideoMedia(cleanSrc);
+    const mediaHtml = isVid
       ? renderMediaTag(cleanSrc, name || "Divine Ray Video", false)
-      : `<img src="${escapeHTML(cleanSrc)}" alt="Preview" />`;
+      : `<img src="${escapeHTML(cleanSrc)}" alt="Slide #1 Cover Preview" />`;
+    box.innerHTML = `${mediaHtml}<span class="editor-cover-badge">#1 • Main Cover${isVid ? " ▶" : ""}</span>`;
   } else {
     box.innerHTML = generateWovenSVG({ id: "preview", name: name || "Divine Ray", palette });
   }
@@ -3388,13 +3511,15 @@ function refreshEditorArtIfEmpty() {
 function handleProductUrlInput(url) {
   document.getElementById("prodUploadedDataUrl").value = "";
   updateEditorPreview(url.trim(), document.getElementById("prodName").value.trim());
+  renderEditorGallery();
 }
 function clearProductImage() {
   document.getElementById("prodUploadedDataUrl").value = "";
   document.getElementById("prodImgUrl").value = "";
   document.getElementById("prodFileInput").value = "";
   updateEditorPreview("", document.getElementById("prodName").value.trim() || "Divine Ray");
-  showToast("Reverted cover to bespoke woven art preview");
+  renderEditorGallery();
+  showToast(state.editorGallery.length ? "Cover cleared — Slide #1 will auto-fill from gallery on Save" : "Reverted cover to bespoke woven art preview");
 }
 
 async function handleProductMediaUpload(event) {
@@ -3402,17 +3527,19 @@ async function handleProductMediaUpload(event) {
   if (!file) return;
   showToast("Uploading cover media...");
   const res = await uploadSingleFileToCloudOrLocal(file);
+  event.target.value = "";
   if (res.error) { showToast(res.error); return; }
   if (res.isCloud) {
     document.getElementById("prodUploadedDataUrl").value = "";
     document.getElementById("prodImgUrl").value = res.url;
-    showToast("Cover uploaded to cloud! Ready to save ☁️");
+    showToast("Cover (#1) uploaded to cloud! Tap Save to publish ☁️");
   } else {
     document.getElementById("prodUploadedDataUrl").value = res.url;
     document.getElementById("prodImgUrl").value = "";
     showToast("Cover photo optimized locally!");
   }
   updateEditorPreview(res.url);
+  renderEditorGallery();
 }
 
 async function saveAdminProduct(e) {
@@ -3422,8 +3549,11 @@ async function saveAdminProduct(e) {
     showToast(`Price must be between ₹100 and ₹${API_CONFIG.INTERNAL_MAX_PRICE.toLocaleString("en-IN")}.`); return;
   }
   const editId = document.getElementById("prodEditId").value;
-  const finalImg = document.getElementById("prodUploadedDataUrl").value || document.getElementById("prodImgUrl").value.trim() || "";
-  const cleanGallery = state.editorGallery.filter(u => u && u !== finalImg);
+  let finalImg = document.getElementById("prodUploadedDataUrl").value || document.getElementById("prodImgUrl").value.trim() || "";
+  let cleanGallery = state.editorGallery.filter(u => u && u !== finalImg);
+  if (!finalImg && cleanGallery.length) {
+    finalImg = cleanGallery.shift();
+  }
 
   const payload = {
     id: editId || "DR-PRD-" + Math.floor(100 + Math.random() * 900),
@@ -4289,6 +4419,37 @@ function injectProAuthStyles() {
     .dr-upload-hud-track { width: 100%; height: 7px; border-radius: 99px; background: rgba(255,255,255,0.12); overflow: hidden; }
     .dr-upload-hud-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #A8324B, #D4AF5A, #F3DC9F); transition: width 0.18s ease; }
     .dr-upload-hud-sub { margin-top: 0.42rem; font-size: 0.72rem; color: #d8c6cb; }
+    .editor-cover-badge {
+      position: absolute; left: 8px; top: 8px; z-index: 3;
+      background: rgba(20, 10, 14, 0.86); color: #F3DC9F; border: 1px solid rgba(243,220,159,0.5);
+      font-size: 0.68rem; font-weight: 700; letter-spacing: 0.05em; padding: 3px 9px; border-radius: 999px;
+      pointer-events: none;
+    }
+    .gallery-chip-media { position: relative; }
+    .gallery-slide-badge {
+      position: absolute; left: 6px; top: 6px; z-index: 2;
+      background: rgba(18, 9, 13, 0.88); color: #F3DC9F; border: 1px solid rgba(243,220,159,0.48);
+      font-size: 0.66rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; pointer-events: none;
+    }
+    .gallery-video-badge {
+      position: absolute; right: 6px; bottom: 6px; z-index: 2;
+      background: rgba(125, 35, 55, 0.9); color: #fff; border: 1px solid rgba(243,220,159,0.4);
+      font-size: 0.6rem; font-weight: 600; padding: 2px 6px; border-radius: 6px; pointer-events: none;
+    }
+    .gallery-seq-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 5px;
+    }
+    .gallery-mini-btn.seq {
+      background: rgba(255,255,255,0.08); color: #F3DC9F; border: 1px solid rgba(243,220,159,0.28);
+      font-weight: 700; font-size: 0.78rem; padding: 3px 0; border-radius: 7px; cursor: pointer;
+    }
+    .gallery-mini-btn.seq:hover:not(:disabled) { background: rgba(243,220,159,0.22); }
+    .gallery-mini-btn.seq:disabled { opacity: 0.28; cursor: not-allowed; }
+    .gallery-mini-btn.rep {
+      background: rgba(125, 35, 55, 0.45); color: #F3DC9F; border: 1px solid rgba(243,220,159,0.35);
+      font-weight: 700; cursor: pointer;
+    }
+    .gallery-mini-btn.rep:hover { background: rgba(125, 35, 55, 0.78); }
     @media (max-width: 560px) { .ot-label { font-size: 0.62rem; } .ot-dot { width: 21px; height: 21px; font-size: 0.64rem; } }
   `;
   document.head.appendChild(style);
