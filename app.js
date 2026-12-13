@@ -549,7 +549,33 @@ async function syncAdminDashboardFromCloud(silent = false) {
    MEDIA RENDERER (IMAGES + VIDEOS + BESPOKE WOVEN SVG FALLBACK)
 ===================================================================== */
 function isVideoMedia(src) {
-  return /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(src) || src.startsWith("data:video");
+  const s = String(src || "");
+  return /\.(mp4|webm|mov|m4v|3gp)(\?.*)?$/i.test(s) || s.includes("/video/upload/") || s.startsWith("data:video");
+}
+
+function getCloudinaryVideoPoster(src) {
+  const s = String(src || "");
+  if (!s.includes("res.cloudinary.com/") || !s.includes("/video/upload/")) return "";
+  // Swap video transform/extension to a lightweight auto-selected JPG frame
+  return s
+    .replace(/\/video\/upload\/(?:[^/]+\/)?v(\d+)\//, "/video/upload/so_auto,f_jpg,q_auto:good,w_900/v$1/")
+    .replace(/\.(mp4|mov|webm|m4v|3gp)(\?.*)?$/i, ".jpg");
+}
+
+function retryCloudinaryVideo(videoEl) {
+  if (!videoEl) return;
+  const attempts = Number(videoEl.dataset.retryCount || 0);
+  if (attempts >= 5) return;
+  videoEl.dataset.retryCount = String(attempts + 1);
+  const baseSrc = videoEl.dataset.baseSrc || videoEl.getAttribute("src") || "";
+  if (!baseSrc) return;
+  videoEl.dataset.baseSrc = baseSrc;
+  setTimeout(() => {
+    const sep = baseSrc.includes("?") ? "&" : "?";
+    videoEl.src = `${baseSrc}${sep}_r=${Date.now()}`;
+    videoEl.load();
+    videoEl.play().catch(() => {});
+  }, 4000);
 }
 
 function generateWovenSVG(prod) {
@@ -586,7 +612,9 @@ function renderMediaTag(src, altText = "Divine Ray Creation", withMuteBtn = fals
     const muteControl = withMuteBtn
       ? `<button type="button" class="pdp-mute-btn" onclick="toggleSlideMute(this)">🔇 Sound Off</button>`
       : "";
-    return `<video src="${escapeHTML(clean)}" autoplay muted loop playsinline aria-label="${escapeHTML(altText)}"></video>${muteControl}`;
+    const poster = getCloudinaryVideoPoster(clean);
+    const posterAttr = poster ? ` poster="${escapeHTML(poster)}"` : "";
+    return `<video src="${escapeHTML(clean)}"${posterAttr} autoplay muted loop playsinline preload="metadata" onerror="retryCloudinaryVideo(this)" aria-label="${escapeHTML(altText)}"></video>${muteControl}`;
   }
   return `<img src="${escapeHTML(clean)}" alt="${escapeHTML(altText)}" loading="lazy" />`;
 }
@@ -3114,15 +3142,207 @@ function compressImageToDataURL(file, maxDim = 760, quality = 0.78) {
   });
 }
 
+const MAX_CLOUD_VIDEO_MB = 100;
+const MAX_CLOUD_IMAGE_MB = 10;
+
+function isVideoFileObj(file) {
+  if (!file) return false;
+  if (String(file.type || "").startsWith("video/")) return true;
+  return /\.(mp4|mov|webm|m4v|3gp)$/i.test(String(file.name || ""));
+}
+
+function showUploadProgressBar(label, pct = 0, subText = "") {
+  let bar = document.getElementById("drUploadProgressHud");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "drUploadProgressHud";
+    bar.className = "dr-upload-hud";
+    document.body.appendChild(bar);
+  }
+  const safePct = Math.max(0, Math.min(100, Math.round(pct)));
+  bar.style.display = "block";
+  bar.innerHTML = `
+    <div class="dr-upload-hud-head">
+      <span>☁️ ${escapeHTML(label)}</span>
+      <strong>${safePct}%</strong>
+    </div>
+    <div class="dr-upload-hud-track"><div class="dr-upload-hud-fill" style="width:${safePct}%;"></div></div>
+    ${subText ? `<div class="dr-upload-hud-sub">${escapeHTML(subText)}</div>` : ""}
+  `;
+}
+
+function hideUploadProgressBar() {
+  const bar = document.getElementById("drUploadProgressHud");
+  if (bar) bar.style.display = "none";
+}
+
+function compressImageToBlobIfNeeded(file, maxMB = 9.2, maxDim = 2400, quality = 0.88) {
+  return new Promise((resolve) => {
+    if (!file || file.size <= maxMB * 1024 * 1024) return resolve(file);
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+          else { w = Math.round((w * maxDim) / h); h = maxDim; }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        canvas.toBlob((blob) => {
+          if (!blob) return resolve(file);
+          const baseName = String(file.name || "photo").replace(/\.[^.]+$/, "");
+          resolve(new File([blob], `${baseName}.jpg`, { type: "image/jpeg" }));
+        }, "image/jpeg", quality);
+      };
+      img.onerror = () => resolve(file);
+      img.src = e.target.result;
+    };
+    reader.onerror = () => resolve(file);
+    reader.readAsDataURL(file);
+  });
+}
+
+function buildOptimizedCloudinaryUrl(cldResponse, isVid) {
+  const rawUrl = String(cldResponse?.secure_url || "");
+  if (!rawUrl) return "";
+  if (isVid) {
+    // Prefer Cloudinary's async H.264 HD MP4 eager derivative (plays on every iPhone, Android & PC)
+    const eagerUrl = cldResponse?.eager?.[0]?.secure_url;
+    if (eagerUrl) return eagerUrl;
+    if (rawUrl.includes("/video/upload/")) {
+      return rawUrl
+        .replace("/video/upload/", "/video/upload/f_mp4,vc_h264,q_auto:good/")
+        .replace(/\.(mov|webm|m4v|3gp)(\?.*)?$/i, ".mp4");
+    }
+    return rawUrl;
+  }
+  // Deliver HD images via automatic WebP/AVIF + smart HD quality
+  if (rawUrl.includes("/image/upload/")) {
+    return rawUrl.replace("/image/upload/", "/image/upload/f_auto,q_auto:good/");
+  }
+  return rawUrl;
+}
+
+function uploadDirectToCloudinaryXHR(uploadUrl, formData, label, sizeMB, isMov) {
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", uploadUrl, true);
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable && ev.total > 0) {
+        const pct = (ev.loaded / ev.total) * 100;
+        const sentMB = (ev.loaded / (1024 * 1024)).toFixed(1);
+        const sub = pct >= 99
+          ? (isMov ? "Finalizing & queuing HD .MP4 conversion..." : "Finalizing HD cloud file...")
+          : `${sentMB} MB / ${sizeMB} MB uploaded to Cloudinary CDN`;
+        showUploadProgressBar(label, pct, sub);
+      }
+    };
+    xhr.onload = () => {
+      hideUploadProgressBar();
+      let data = {};
+      try { data = JSON.parse(xhr.responseText || "{}"); } catch {}
+      if (xhr.status >= 200 && xhr.status < 300 && data.secure_url) {
+        resolve({ ok: true, data });
+      } else {
+        resolve({ ok: false, error: data?.error?.message || `Cloudinary upload error (HTTP ${xhr.status})` });
+      }
+    };
+    xhr.onerror = () => {
+      hideUploadProgressBar();
+      resolve({ ok: false, error: "Network interrupted during Cloudinary upload. Please check internet and retry." });
+    };
+    xhr.onabort = () => {
+      hideUploadProgressBar();
+      resolve({ ok: false, error: "Upload cancelled." });
+    };
+    xhr.send(formData);
+  });
+}
+
 async function uploadSingleFileToCloudOrLocal(file) {
+  const isVid = isVideoFileObj(file);
+  const isMov = /\.mov$/i.test(String(file.name || "")) || String(file.type || "").includes("quicktime");
+  const sizeMB = Number((file.size / (1024 * 1024)).toFixed(1));
+
+  if (isVid && sizeMB > MAX_CLOUD_VIDEO_MB) {
+    return {
+      error: `Video is ${sizeMB} MB (limit is ${MAX_CLOUD_VIDEO_MB} MB). Please trim it under ${MAX_CLOUD_VIDEO_MB} MB and upload again.`
+    };
+  }
+
+  // 1. PRIMARY: Direct Admin-Signed Upload to Cloudinary HD CDN (Up to 100 MB videos + .MOV + HD photos)
   if (isCloudConfigured() && state.adminToken) {
+    const resourceType = isVid ? "video" : "image";
+    const signRes = await apiRequest("/cloudinary/sign", "POST", { resourceType }, true);
+
+    if (signRes && signRes._status === 401) {
+      return {
+        error: "Admin session expired. Tap 'Lock Desk' and Sign In again before uploading."
+      };
+    }
+
+    if (signRes && signRes.configured && signRes.upload_url && signRes.signature) {
+      let fileToSend = file;
+      if (!isVid && sizeMB > 9.2) {
+        showUploadProgressBar("Optimizing oversized HD photo...", 15, `Original ${sizeMB} MB → fitting within 10 MB Cloudinary image limit`);
+        fileToSend = await compressImageToBlobIfNeeded(file, 9.2, 2400, 0.88);
+      }
+      const sendMB = Number((fileToSend.size / (1024 * 1024)).toFixed(1));
+      const fd = new FormData();
+      fd.append("file", fileToSend);
+      fd.append("api_key", signRes.api_key);
+      fd.append("signature", signRes.signature);
+      const signedParams = signRes.params || {};
+      Object.keys(signedParams).forEach(k => fd.append(k, String(signedParams[k])));
+
+      const shortName = String(file.name || (isVid ? "video" : "photo")).slice(0, 26);
+      showUploadProgressBar(`Uploading ${shortName}`, 3, `0.0 MB / ${sendMB} MB to Cloudinary HD CDN`);
+
+      const cld = await uploadDirectToCloudinaryXHR(signRes.upload_url, fd, `Uploading ${shortName}`, sendMB, isMov);
+      if (cld.ok) {
+        const finalUrl = buildOptimizedCloudinaryUrl(cld.data, isVid);
+        if (isVid && isMov) {
+          showToast("iPhone .MOV uploaded to Cloudinary HD! Auto-converting to universal .MP4 (~10s) 🎬");
+        }
+        return { url: finalUrl, isCloud: true, provider: "cloudinary" };
+      }
+      return { error: cld.error || "Cloudinary upload failed." };
+    }
+
+    // 2. FALLBACK: PythonAnywhere /api/upload (only if Cloudinary is not yet configured in .env)
+    if (isVid && sizeMB > 18) {
+      return {
+        error: `Video is ${sizeMB} MB. Add your Cloudinary keys to PythonAnywhere .env & Reload to enable up to 100 MB HD & .MOV uploads.`
+      };
+    }
     const fd = new FormData();
     fd.append("file", file);
     const res = await apiRequest("/upload", "POST", fd, true);
-    if (res && res.url) return { url: res.url, isCloud: true };
+    if (res && res.url) return { url: res.url, isCloud: true, provider: "pythonanywhere" };
+    if (res && res._status === 401) {
+      return { error: "Admin session expired. Tap 'Lock Desk' and Sign In again to upload." };
+    }
+    if (res && res._status === 413) {
+      return { error: `File (${sizeMB} MB) exceeds PythonAnywhere limit. Add Cloudinary keys to .env for up to 100 MB HD uploads.` };
+    }
+    if (isVid) {
+      return {
+        error: signRes?._status === 503
+          ? "Add Cloudinary keys to PythonAnywhere .env & Reload to upload HD / .MOV videos up to 100 MB."
+          : `Video upload failed: ${res?._error || "Check connection or add Cloudinary keys in .env."}`
+      };
+    }
+  } else if (isVid) {
+    return {
+      error: "Please tap 'Lock Desk' and Sign In again to upload videos."
+    };
   }
-  if (file.type.startsWith("video/")) {
-    return { error: "Video uploads require active Cloud Sync (or paste a GitHub .mp4 filename)." };
+
+  if (isVid) {
+    return { error: "Video upload failed. Sign in as Admin with Cloudinary enabled." };
   }
   const dataUrl = await compressImageToDataURL(file);
   return dataUrl ? { url: dataUrl, isCloud: false } : { error: "Could not read image." };
@@ -3153,7 +3373,7 @@ function updateEditorPreview(src, name = "Divine Ray", palette = null) {
   const cleanSrc = (src || "").trim();
   if (cleanSrc) {
     box.innerHTML = isVideoMedia(cleanSrc)
-      ? `<video src="${escapeHTML(cleanSrc)}" autoplay muted loop playsinline></video>`
+      ? renderMediaTag(cleanSrc, name || "Divine Ray Video", false)
       : `<img src="${escapeHTML(cleanSrc)}" alt="Preview" />`;
   } else {
     box.innerHTML = generateWovenSVG({ id: "preview", name: name || "Divine Ray", palette });
@@ -3400,7 +3620,7 @@ function showToast(msg) {
   el.className = "toast";
   el.textContent = msg;
   stack.appendChild(el);
-  setTimeout(() => el.remove(), 3400);
+  setTimeout(() => el.remove(), msg.length > 70 ? 6000 : 3600);
 }
 
 
@@ -4058,6 +4278,17 @@ function injectProAuthStyles() {
     .ot-label { font-size: 0.68rem; color: var(--text-soft, #e5d8dc); }
     .order-timeline-cancelled { margin-top: 0.75rem; padding: 0.55rem 0.75rem; border-radius: 10px; background: rgba(255,90,105,0.12); border: 1px solid rgba(255,130,145,0.3); color: #FFB3BA; font-size: 0.78rem; }
     .admin-security-chip { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.74rem; color: var(--gold-light, #F3DC9F); background: rgba(243,220,159,0.1); border: 1px solid rgba(243,220,159,0.25); padding: 0.28rem 0.7rem; border-radius: 999px; }
+    .dr-upload-hud {
+      position: fixed; left: 50%; bottom: 5.5rem; transform: translateX(-50%);
+      width: min(92vw, 390px); z-index: 3500; padding: 0.9rem 1.05rem; border-radius: 16px;
+      background: rgba(22, 12, 17, 0.96); border: 1px solid rgba(243, 220, 159, 0.42);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55); backdrop-filter: blur(14px);
+    }
+    .dr-upload-hud-head { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; font-size: 0.82rem; color: #fff; margin-bottom: 0.45rem; }
+    .dr-upload-hud-head strong { color: #F3DC9F; font-size: 0.86rem; }
+    .dr-upload-hud-track { width: 100%; height: 7px; border-radius: 99px; background: rgba(255,255,255,0.12); overflow: hidden; }
+    .dr-upload-hud-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #A8324B, #D4AF5A, #F3DC9F); transition: width 0.18s ease; }
+    .dr-upload-hud-sub { margin-top: 0.42rem; font-size: 0.72rem; color: #d8c6cb; }
     @media (max-width: 560px) { .ot-label { font-size: 0.62rem; } .ot-dot { width: 21px; height: 21px; font-size: 0.64rem; } }
   `;
   document.head.appendChild(style);
