@@ -184,6 +184,20 @@ async function activateCustomerBagOnSignIn(user, cloudCart = null, cloudWish = n
   updateHeaderBadges();
 }
 
+function syncWishlistButtonsInDOM() {
+  const wishSet = new Set(state.wishlist || []);
+  document.querySelectorAll("[data-wish-id]").forEach(btn => {
+    const pid = btn.getAttribute("data-wish-id");
+    const active = wishSet.has(pid);
+    btn.classList.toggle("active", active);
+    if (btn.dataset.wishMode === "label") {
+      btn.textContent = active ? "♥ Saved in Wishlist" : "♡ Save to Wishlist";
+    } else {
+      btn.textContent = active ? "♥" : "♡";
+    }
+  });
+}
+
 async function syncLoggedInCustomerBag() {
   if (!state.activeUser?.email) return;
   const res = await apiRequest(`/customers/bag?email=${encodeURIComponent(state.activeUser.email)}`, "GET");
@@ -193,9 +207,7 @@ async function syncLoggedInCustomerBag() {
     saveLS(getScopedCartKey(state.activeUser), state.cart);
     saveLS(getScopedWishlistKey(state.activeUser), state.wishlist);
     updateHeaderBadges();
-    if (state.currentPage === "home") renderHome();
-    if (state.currentPage === "shop") renderShop();
-    if (state.currentPage === "product") renderProductPage();
+    syncWishlistButtonsInDOM();
     if (state.currentPage === "account") renderAccountView();
   }
 }
@@ -503,15 +515,38 @@ function updateCloudBadge() {
   }
 }
 
+function buildProductFingerprint(prod) {
+  if (!prod) return "";
+  return JSON.stringify([
+    prod.id, prod.name, prod.category, prod.price, prod.color,
+    prod.spec, prod.stock, prod.featured, prod.desc, prod.img,
+    prod.gallery || [], prod.avgRating || 0, prod.reviewCount || 0
+  ]);
+}
+
 async function syncPublicCatalogue() {
   const res = await apiRequest("/products", "GET");
   if (res && Array.isArray(res.products) && res.products.length) {
-    state.products = normalizeProducts(res.products);
+    const incoming = normalizeProducts(res.products);
+    const prevAllFp = JSON.stringify(state.products.map(buildProductFingerprint));
+    const nextAllFp = JSON.stringify(incoming.map(buildProductFingerprint));
+    const prevActivePdpFp = state.currentPage === "product"
+      ? buildProductFingerprint(state.products.find(p => p.id === state.currentPdpId))
+      : "";
+
+    state.products = incoming;
     saveLS(STORAGE_KEYS.PRODUCTS, state.products);
+
+    // Skip expensive full-DOM rebuilds (which wipe & re-decode loaded images/videos) when nothing changed
+    if (prevAllFp === nextAllFp) return;
+
     if (state.currentPage === "home") renderHome();
     if (state.currentPage === "shop") renderShop();
     if (state.currentPage === "account") renderAccountView();
-    if (state.currentPage === "product") renderProductPage();
+    if (state.currentPage === "product") {
+      const nextActivePdpFp = buildProductFingerprint(state.products.find(p => p.id === state.currentPdpId));
+      if (prevActivePdpFp !== nextActivePdpFp) renderProductPage();
+    }
   }
 }
 
@@ -553,12 +588,45 @@ function isVideoMedia(src) {
   return /\.(mp4|webm|mov|m4v|3gp)(\?.*)?$/i.test(s) || s.includes("/video/upload/") || s.startsWith("data:video");
 }
 
-function getCloudinaryVideoPoster(src) {
+function optimizeCloudinaryImageUrl(src, variant = "card") {
+  const s = String(src || "").trim();
+  if (!s || !s.includes("res.cloudinary.com/") || !s.includes("/image/upload/")) return s;
+  const transforms = {
+    blur:  "c_limit,w_48,e_blur:250,f_auto,q_auto:eco",
+    thumb: "c_fill,w_200,h_200,g_auto,f_auto,q_auto:eco",
+    card:  "c_limit,w_720,f_auto,q_auto:good",
+    hero:  "c_limit,w_960,f_auto,q_auto:good",
+    pdp:   "c_limit,w_1200,f_auto,q_auto:best"
+  };
+  const tr = transforms[variant] || transforms.card;
+  // Normalize any existing transform segment before /v12345/
+  if (/\/image\/upload\/(?:[^/]+\/)?v(\d+)\//.test(s)) {
+    return s.replace(/\/image\/upload\/(?:[^/]+\/)?v(\d+)\//, `/image/upload/${tr}/v$1/`);
+  }
+  return s.replace("/image/upload/", `/image/upload/${tr}/`);
+}
+
+function getInstantMediaBackdropStyle(src, variant = "pdp") {
+  const clean = String(src || "").trim();
+  if (!clean) return "";
+  const bgUrl = isVideoMedia(clean)
+    ? getCloudinaryVideoPoster(clean, variant)
+    : (clean.includes("res.cloudinary.com/") ? optimizeCloudinaryImageUrl(clean, "blur") : "");
+  if (!bgUrl) return "";
+  return ` style="background-image:url('${escapeHTML(bgUrl)}');background-size:cover;background-position:center;"`;
+}
+
+function getCloudinaryVideoPoster(src, variant = "pdp") {
   const s = String(src || "");
   if (!s.includes("res.cloudinary.com/") || !s.includes("/video/upload/")) return "";
-  // Swap video transform/extension to a lightweight auto-selected JPG frame
+  const posterTr = {
+    thumb: "so_auto,c_fill,w_200,h_200,g_auto,f_jpg,q_auto:eco",
+    card:  "so_auto,c_limit,w_640,f_jpg,q_auto:good",
+    hero:  "so_auto,c_limit,w_840,f_jpg,q_auto:good",
+    pdp:   "so_auto,c_limit,w_900,f_jpg,q_auto:good"
+  }[variant] || "so_auto,c_limit,w_900,f_jpg,q_auto:good";
   return s
-    .replace(/\/video\/upload\/(?:[^/]+\/)?v(\d+)\//, "/video/upload/so_auto,f_jpg,q_auto:good,w_900/v$1/")
+    .replace(/\/video\/upload\/(?:[^/]+\/)?v(\d+)\//, `/video/upload/${posterTr}/v$1/`)
     .replace(/\.(mp4|mov|webm|m4v|3gp)(\?.*)?$/i, ".jpg");
 }
 
@@ -567,7 +635,7 @@ function retryCloudinaryVideo(videoEl) {
   const attempts = Number(videoEl.dataset.retryCount || 0);
   if (attempts >= 5) return;
   videoEl.dataset.retryCount = String(attempts + 1);
-  const baseSrc = videoEl.dataset.baseSrc || videoEl.getAttribute("src") || "";
+  const baseSrc = videoEl.dataset.baseSrc || videoEl.getAttribute("src") || videoEl.dataset.src || "";
   if (!baseSrc) return;
   videoEl.dataset.baseSrc = baseSrc;
   setTimeout(() => {
@@ -576,6 +644,41 @@ function retryCloudinaryVideo(videoEl) {
     videoEl.load();
     videoEl.play().catch(() => {});
   }, 4000);
+}
+
+let _gridVideoObserver = null;
+function observeViewportVideos(root = document) {
+  const vids = (root || document).querySelectorAll("video[data-viewport-play='1']");
+  if (!vids.length) return;
+  if (!("IntersectionObserver" in window)) {
+    vids.forEach(v => {
+      if (!v.getAttribute("src") && v.dataset.src) v.src = v.dataset.src;
+      v.play().catch(() => {});
+    });
+    return;
+  }
+  if (!_gridVideoObserver) {
+    _gridVideoObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        const v = entry.target;
+        if (entry.isIntersecting) {
+          // Pre-buffer the video ~1 screen ahead so it is ALREADY loaded when scrolled into view
+          if (!v.getAttribute("src") && v.dataset.src) {
+            v.src = v.dataset.src;
+            v.preload = "auto";
+            v.load();
+          }
+          if (entry.intersectionRatio >= 0.25 && v.paused) {
+            v.muted = true;
+            v.play().catch(() => {});
+          }
+        } else if (!v.paused) {
+          v.pause();
+        }
+      });
+    }, { threshold: [0, 0.25], rootMargin: "450px 0px" });
+  }
+  vids.forEach(v => _gridVideoObserver.observe(v));
 }
 
 function generateWovenSVG(prod) {
@@ -606,23 +709,46 @@ function generateWovenSVG(prod) {
   `;
 }
 
-function renderMediaTag(src, altText = "Divine Ray Creation", withMuteBtn = false) {
+function renderMediaTag(src, altText = "Divine Ray Creation", withMuteBtn = false, opts = {}) {
   const clean = (src || "").trim();
+  const variant = opts.variant || (withMuteBtn ? "pdp" : "card");
+  const isEager = Boolean(opts.eager);
+  const deferVideo = Boolean(opts.deferVideo);
+
   if (isVideoMedia(clean)) {
+    const poster = getCloudinaryVideoPoster(clean, variant);
+    // Thumbnails NEVER spawn heavy video decoders — render crisp lightweight poster JPG instead
+    if (variant === "thumb") {
+      if (poster) {
+        return `<img src="${escapeHTML(poster)}" alt="${escapeHTML(altText)}" loading="lazy" decoding="async" />`;
+      }
+      return `<video src="${escapeHTML(clean)}" muted playsinline webkit-playsinline preload="metadata"></video>`;
+    }
     const muteControl = withMuteBtn
       ? `<button type="button" class="pdp-mute-btn" onclick="toggleSlideMute(this)">🔇 Sound Off</button>`
       : "";
-    const poster = getCloudinaryVideoPoster(clean);
     const posterAttr = poster ? ` poster="${escapeHTML(poster)}"` : "";
+    // Inactive PDP slides & offscreen grid videos defer stream loading until visible/active
+    if (deferVideo) {
+      return `<video data-src="${escapeHTML(clean)}"${posterAttr} muted loop playsinline webkit-playsinline preload="none" onerror="retryCloudinaryVideo(this)" aria-label="${escapeHTML(altText)}"></video>${muteControl}`;
+    }
+    if (variant === "card") {
+      return `<video data-src="${escapeHTML(clean)}" data-viewport-play="1"${posterAttr} muted loop playsinline webkit-playsinline preload="none" onerror="retryCloudinaryVideo(this)" aria-label="${escapeHTML(altText)}"></video>${muteControl}`;
+    }
     return `<video src="${escapeHTML(clean)}"${posterAttr} autoplay muted loop playsinline webkit-playsinline preload="metadata" onerror="retryCloudinaryVideo(this)" aria-label="${escapeHTML(altText)}"></video>${muteControl}`;
   }
-  return `<img src="${escapeHTML(clean)}" alt="${escapeHTML(altText)}" loading="lazy" />`;
+
+  const optimizedSrc = optimizeCloudinaryImageUrl(clean, variant);
+  const priorityAttr = opts.highPriority ? ` fetchpriority="high"` : "";
+  const loadAttr = isEager ? `loading="eager"${priorityAttr}` : `loading="lazy"`;
+  return `<img src="${escapeHTML(optimizedSrc)}" alt="${escapeHTML(altText)}" ${loadAttr} decoding="async" onload="this.classList.add('img-ready')" />`;
 }
 
-function renderProductMedia(prod) {
+function renderProductMedia(prod, variant = "card", eager = false) {
   const mediaList = getProductMediaList(prod);
   if (mediaList.length) {
-    return renderMediaTag(mediaList[0], prod.name, false);
+    const isEager = eager || variant === "hero";
+    return renderMediaTag(mediaList[0], prod.name, false, { variant, eager: isEager, highPriority: variant === "hero" });
   }
   return generateWovenSVG(prod);
 }
@@ -646,33 +772,59 @@ function toggleSlideMute(btn) {
   btn.textContent = video.muted ? "🔇 Sound Off" : "🔊 Sound On";
 }
 
-function scrollToPdpSlide(idx) {
+let _pdpActiveIdx = 0;
+let _pdpTotalSlides = 1;
+let _pdpScrollLockUntil = 0;
+let _pdpCache = { track: null, slides: [], dots: [], thumbs: [], counter: null };
+
+function refreshPdpCache() {
   const track = document.getElementById("pdpSwipeTrack");
-  if (!track) return;
-  const slides = track.querySelectorAll(".pdp-slide");
-  const targetIdx = Math.max(0, Math.min(idx, slides.length - 1));
-  track.scrollTo({ left: targetIdx * track.clientWidth, behavior: "smooth" });
-  updatePdpSlideIndicators(targetIdx, slides.length);
+  _pdpCache = {
+    track,
+    slides: track ? Array.from(track.querySelectorAll(".pdp-slide")) : [],
+    dots: Array.from(document.querySelectorAll("#pdpDots .pdp-dot")),
+    thumbs: Array.from(document.querySelectorAll("#pdpThumbs .pdp-thumb")),
+    counter: document.getElementById("pdpCounter")
+  };
+  _pdpTotalSlides = _pdpCache.slides.length || 1;
 }
 
-function stepPdpSlide(delta) {
-  const track = document.getElementById("pdpSwipeTrack");
-  if (!track) return;
-  const total = track.querySelectorAll(".pdp-slide").length;
-  const current = Math.round(track.scrollLeft / Math.max(track.clientWidth, 1));
-  scrollToPdpSlide((current + delta + total) % total);
+function setPdpIndicatorsOnly(activeIdx) {
+  _pdpActiveIdx = activeIdx;
+  if (_pdpCache.counter) _pdpCache.counter.textContent = `${activeIdx + 1} / ${_pdpTotalSlides}`;
+  for (let i = 0; i < _pdpCache.dots.length; i++) {
+    _pdpCache.dots[i].classList.toggle("active", i === activeIdx);
+  }
+  for (let i = 0; i < _pdpCache.thumbs.length; i++) {
+    const isAct = i === activeIdx;
+    _pdpCache.thumbs[i].classList.toggle("active", isAct);
+    if (isAct && _pdpCache.thumbs[i].scrollIntoView) {
+      _pdpCache.thumbs[i].scrollIntoView({ behavior: "auto", inline: "nearest", block: "nearest" });
+    }
+  }
+}
+
+function pauseAllPdpVideos() {
+  for (let i = 0; i < _pdpCache.slides.length; i++) {
+    const vid = _pdpCache.slides[i].querySelector("video");
+    if (vid && !vid.paused) vid.pause();
+  }
 }
 
 function syncPdpSlideVideoPlayback(activeIdx) {
-  const track = document.getElementById("pdpSwipeTrack");
-  if (!track) return;
-  const slides = track.querySelectorAll(".pdp-slide");
-  slides.forEach((slide, idx) => {
-    const vid = slide.querySelector("video");
-    if (!vid) return;
+  const slides = _pdpCache.slides;
+  for (let i = 0; i < slides.length; i++) {
+    const vid = slides[i].querySelector("video");
+    if (!vid) continue;
     vid.loop = true;
     vid.playsInline = true;
-    if (idx === activeIdx) {
+    if (i === activeIdx) {
+      // Hydrate deferred video stream on-demand ONLY when this slide is active
+      if (!vid.getAttribute("src") && vid.dataset.src) {
+        vid.src = vid.dataset.src;
+        vid.preload = "auto";
+        vid.load();
+      }
       if (vid.paused) {
         const p = vid.play();
         if (p && typeof p.catch === "function") {
@@ -685,30 +837,124 @@ function syncPdpSlideVideoPlayback(activeIdx) {
     } else if (!vid.paused) {
       vid.pause();
     }
-  });
+  }
 }
 
-function updatePdpSlideIndicators(activeIdx, total) {
-  const counter = document.getElementById("pdpCounter");
-  if (counter) counter.textContent = `${activeIdx + 1} / ${total}`;
-  document.querySelectorAll("#pdpDots .pdp-dot").forEach((d, i) => d.classList.toggle("active", i === activeIdx));
-  document.querySelectorAll("#pdpThumbs .pdp-thumb").forEach((t, i) => t.classList.toggle("active", i === activeIdx));
-  syncPdpSlideVideoPlayback(activeIdx);
+function prewarmPdpSlideBitmaps() {
+  // 1. Pre-decode all PDP slide images so jumping to ANY slide is 0ms instant
+  const imgs = _pdpCache.slides
+    .slice(1)
+    .map(s => s.querySelector("img"))
+    .filter(Boolean);
+  imgs.forEach(img => {
+    if (img.loading === "lazy") img.loading = "eager";
+    if (img.complete && typeof img.decode === "function") {
+      img.decode().catch(() => {});
+    } else {
+      img.addEventListener("load", () => {
+        if (typeof img.decode === "function") img.decode().catch(() => {});
+      }, { once: true });
+    }
+  });
+
+  // 2. Pre-buffer off-screen PDP videos in the background (kept PAUSED until active so GPU never lags)
+  const vids = _pdpCache.slides
+    .map((s, idx) => ({ vid: s.querySelector("video"), idx }))
+    .filter(x => x.vid && x.idx > 0);
+  if (!vids.length) return;
+
+  const bufferVideos = () => {
+    vids.forEach(({ vid }, n) => {
+      setTimeout(() => {
+        if (!vid.getAttribute("src") && vid.dataset.src) {
+          vid.src = vid.dataset.src;
+          vid.preload = "auto";
+          vid.load();
+        }
+      }, n * 220);
+    });
+  };
+  const schedule = window.requestIdleCallback || ((cb) => setTimeout(cb, 300));
+  schedule(bufferVideos);
+}
+
+function scrollToPdpSlide(idx) {
+  if (!_pdpCache.track) refreshPdpCache();
+  const track = _pdpCache.track;
+  if (!track) return;
+  const targetIdx = Math.max(0, Math.min(idx, _pdpTotalSlides - 1));
+  if (targetIdx === _pdpActiveIdx) return;
+
+  const distance = Math.abs(targetIdx - _pdpActiveIdx);
+  // Pause running video immediately so GPU decoder is completely free during transition
+  pauseAllPdpVideos();
+  setPdpIndicatorsOnly(targetIdx);
+
+  // Instant zero-lag jump for random/non-adjacent clicks; native smooth slide for adjacent steps
+  const targetLeft = targetIdx * track.clientWidth;
+  if (distance > 1) {
+    _pdpScrollLockUntil = performance.now() + 120;
+    track.scrollLeft = targetLeft;
+    requestAnimationFrame(() => syncPdpSlideVideoPlayback(targetIdx));
+  } else {
+    _pdpScrollLockUntil = performance.now() + 360;
+    track.scrollTo({ left: targetLeft, behavior: "smooth" });
+    setTimeout(() => {
+      if (_pdpActiveIdx === targetIdx) syncPdpSlideVideoPlayback(targetIdx);
+    }, 240);
+  }
+}
+
+function stepPdpSlide(delta) {
+  if (!_pdpCache.track) refreshPdpCache();
+  if (!_pdpTotalSlides) return;
+  scrollToPdpSlide((_pdpActiveIdx + delta + _pdpTotalSlides) % _pdpTotalSlides);
 }
 
 function bindPdpSwipeObserver() {
-  const track = document.getElementById("pdpSwipeTrack");
+  refreshPdpCache();
+  const track = _pdpCache.track;
   if (!track) return;
-  let timer = null;
+  _pdpActiveIdx = 0;
+
+  let rafPending = false;
+  let settleTimer = null;
+
+  const readIdx = () => {
+    const w = track.clientWidth || 1;
+    return Math.max(0, Math.min(Math.round(track.scrollLeft / w), _pdpTotalSlides - 1));
+  };
+
+  const onSettle = () => {
+    if (performance.now() < _pdpScrollLockUntil) return;
+    const idx = readIdx();
+    if (idx !== _pdpActiveIdx) setPdpIndicatorsOnly(idx);
+    syncPdpSlideVideoPlayback(idx);
+  };
+
   track.addEventListener("scroll", () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      const total = track.querySelectorAll(".pdp-slide").length;
-      const idx = Math.round(track.scrollLeft / Math.max(track.clientWidth, 1));
-      updatePdpSlideIndicators(Math.max(0, Math.min(idx, total - 1)), total);
-    }, 60);
+    if (performance.now() < _pdpScrollLockUntil) return;
+    if (!rafPending) {
+      rafPending = true;
+      requestAnimationFrame(() => {
+        rafPending = false;
+        const idx = readIdx();
+        if (idx !== _pdpActiveIdx) setPdpIndicatorsOnly(idx);
+      });
+    }
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(onSettle, 140);
   }, { passive: true });
+
+  if ("onscrollend" in window) {
+    track.addEventListener("scrollend", () => {
+      clearTimeout(settleTimer);
+      onSettle();
+    }, { passive: true });
+  }
+
   syncPdpSlideVideoPlayback(0);
+  prewarmPdpSlideBitmaps();
 }
 
 async function shareCurrentProduct(id) {
@@ -766,18 +1012,27 @@ function renderProductPage() {
     `Hello Divine Ray by Bhagyashree! I would like a Live WhatsApp Video Preview for:\n• ${p.name} (${p.id})\n• Price: ₹${Number(p.price).toLocaleString("en-IN")}\n• Link: ${liveUrl}`
   );
 
-  // Build Swipe Slides HTML
+  // Build Swipe Slides HTML (all slide photos eager HD with instant blur backdrop; Slide 2+ videos pre-buffer silently)
   const slidesHTML = hasSlides
-    ? mediaList.map((src, i) => `<div class="pdp-slide">${renderMediaTag(src, `${p.name} view ${i + 1}`, true)}</div>`).join("")
+    ? mediaList.map((src, i) => {
+        const bgStyle = getInstantMediaBackdropStyle(src, "pdp");
+        return `<div class="pdp-slide"${bgStyle}>${renderMediaTag(src, `${p.name} view ${i + 1}`, true, { variant: "pdp", eager: true, highPriority: i === 0, deferVideo: i > 0 })}</div>`;
+      }).join("")
     : `<div class="pdp-slide">${generateWovenSVG(p)}</div>`;
 
-  // Build Thumbnail Strip HTML (only when >1 slide)
+  // Build Ultra-Lightweight Thumbnail Strip (200px Cloudinary images & video JPG posters — zero video decoders!)
   const thumbsHTML = totalSlides > 1
     ? `<div class="pdp-thumbs" id="pdpThumbs">
-        ${mediaList.map((src, i) => `
+        ${mediaList.map((src, i) => {
+          const isVid = isVideoMedia(src);
+          const thumbInner = isVid
+            ? `${renderMediaTag(src, `${p.name} video thumbnail ${i + 1}`, false, { variant: "thumb" })}<span class="pdp-thumb-play">▶</span>`
+            : `<img src="${escapeHTML(optimizeCloudinaryImageUrl(src, "thumb"))}" alt="Thumbnail ${i + 1}" loading="eager" decoding="async" />`;
+          return `
           <button type="button" class="pdp-thumb ${i === 0 ? "active" : ""}" onclick="scrollToPdpSlide(${i})" aria-label="View angle ${i + 1}">
-            ${isVideoMedia(src) ? `<video src="${escapeHTML(src)}" muted playsinline></video><span class="pdp-thumb-play">▶</span>` : `<img src="${escapeHTML(src)}" alt="Thumbnail ${i + 1}" />`}
-          </button>`).join("")}
+            ${thumbInner}
+          </button>`;
+        }).join("")}
       </div>`
     : "";
 
@@ -807,7 +1062,7 @@ function renderProductPage() {
             ${slidesHTML}
           </div>
           <span class="product-cat-tag">${escapeHTML(p.category)}</span>
-          <button class="wish-btn ${wished ? "active" : ""}" onclick="toggleWishlist('${p.id}')" title="Save to Wishlist" aria-label="Save ${escapeHTML(p.name)}">${wished ? "♥" : "♡"}</button>
+          <button class="wish-btn ${wished ? "active" : ""}" data-wish-id="${p.id}" onclick="toggleWishlist('${p.id}')" title="Save to Wishlist" aria-label="Save ${escapeHTML(p.name)}">${wished ? "♥" : "♡"}</button>
           ${arrowsHTML}
           ${totalSlides > 1 ? `<span class="pdp-counter" id="pdpCounter">1 / ${totalSlides}</span>` : ""}
         </div>
@@ -847,7 +1102,7 @@ function renderProductPage() {
           </a>
         </div>
         <div class="pdp-actions-secondary">
-          <button class="btn btn-outline btn-sm" onclick="toggleWishlist('${p.id}')">${wished ? "♥ Saved in Wishlist" : "♡ Save to Wishlist"}</button>
+          <button class="btn btn-outline btn-sm" data-wish-id="${p.id}" data-wish-mode="label" onclick="toggleWishlist('${p.id}')">${wished ? "♥ Saved in Wishlist" : "♡ Save to Wishlist"}</button>
           <button class="btn btn-ghost btn-sm" onclick="shareCurrentProduct('${p.id}')">🔗 Share Product</button>
           <a class="btn btn-ghost btn-sm" href="services.html">📅 Book Boutique Visit</a>
         </div>
@@ -889,7 +1144,7 @@ function renderProductPage() {
   const stickyBar = document.getElementById("pdpStickyBar");
   if (stickyBar) {
     stickyBar.innerHTML = `
-      <button class="icon-btn" style="height:44px; min-width:44px;" onclick="toggleWishlist('${p.id}')" aria-label="Wishlist">${wished ? "♥" : "♡"}</button>
+      <button class="icon-btn" style="height:44px; min-width:44px;" data-wish-id="${p.id}" onclick="toggleWishlist('${p.id}')" aria-label="Wishlist">${wished ? "♥" : "♡"}</button>
       <a class="btn btn-outline btn-sm" style="height:44px; padding:0 0.85rem; white-space:nowrap;" href="https://wa.me/${API_CONFIG.WHATSAPP_NUMBER}?text=${waText}" target="_blank" rel="noopener">📹 Live</a>
       <button class="btn btn-gold" style="flex:1; height:44px; padding:0 1rem;" ${isOut ? "disabled style='flex:1;height:44px;opacity:0.45;'" : ""} onclick="addToCart('${p.id}')">
         ${isOut ? "Sold Out" : `Add to Bag • ₹${Number(p.price).toLocaleString("en-IN")}`}
@@ -906,6 +1161,7 @@ function renderProductPage() {
       similar = [...similar, ...others];
     }
     simGrid.innerHTML = similar.slice(0, 4).map(productCardHTML).join("");
+    observeViewportVideos(simGrid);
   }
 
   // Auto-fill reviewer name if signed in
@@ -1493,7 +1749,7 @@ function exportCustomersCSV() {
 /* =====================================================================
    PRODUCT CARDS (LINK TO product.html?id=...), HOME & SHOP LOGIC
 ===================================================================== */
-function productCardHTML(p) {
+function productCardHTML(p, cardIdx = 99) {
   const wished = state.wishlist.includes(p.id);
   const isOut = p.stock === "Out of Stock";
   const mediaList = getProductMediaList(p);
@@ -1505,15 +1761,18 @@ function productCardHTML(p) {
     ? `<span class="card-rating-pill">★ ${Number(p.avgRating).toFixed(1)} (${p.reviewCount})</span>`
     : "";
   const url = productUrl(p.id);
+  const firstMedia = mediaList[0] || "";
+  const cardBgStyle = getInstantMediaBackdropStyle(firstMedia, "card");
+  const isAboveFold = typeof cardIdx === "number" && cardIdx < 4;
 
   return `
     <article class="product-card">
-      <div class="product-media">
+      <div class="product-media"${cardBgStyle}>
         <a class="product-media-link" href="${url}" aria-label="View ${escapeHTML(p.name)}">
-          ${renderProductMedia(p)}
+          ${renderProductMedia(p, "card", isAboveFold)}
         </a>
         <span class="product-cat-tag">${escapeHTML(p.category)}</span>
-        <button class="wish-btn ${wished ? "active" : ""}" onclick="toggleWishlist('${p.id}')" title="Save to Wishlist" aria-label="Save ${escapeHTML(p.name)}">${wished ? "♥" : "♡"}</button>
+        <button class="wish-btn ${wished ? "active" : ""}" data-wish-id="${p.id}" onclick="toggleWishlist('${p.id}')" title="Save to Wishlist" aria-label="Save ${escapeHTML(p.name)}">${wished ? "♥" : "♡"}</button>
         ${mediaBadge}
         ${ratingBadge}
       </div>
@@ -1540,11 +1799,12 @@ function renderHome() {
   if (featuredEl) {
     const featured = state.products.filter(p => p.featured).slice(0, 4);
     featuredEl.innerHTML = (featured.length ? featured : state.products.slice(0, 4)).map(productCardHTML).join("");
+    observeViewportVideos(featuredEl);
   }
   const heroSlot = document.getElementById("heroArtSlot");
   if (heroSlot) {
     const heroProd = state.products.find(p => p.name.toLowerCase().includes("paithani")) || state.products[0];
-    if (heroProd) heroSlot.innerHTML = `<a href="${productUrl(heroProd.id)}" style="display:block;width:100%;height:100%;">${renderProductMedia(heroProd)}</a>`;
+    if (heroProd) heroSlot.innerHTML = `<a href="${productUrl(heroProd.id)}" style="display:block;width:100%;height:100%;">${renderProductMedia(heroProd, "hero")}</a>`;
   }
 }
 
@@ -1588,6 +1848,7 @@ function renderShop() {
   grid.innerHTML = list.length
     ? list.map(productCardHTML).join("")
     : `<div class="lux-card" style="grid-column:1/-1; text-align:center;">No pieces match your current filter. Try adjusting your search or price slider.</div>`;
+  observeViewportVideos(grid);
 }
 
 function openQuickView(id) {
@@ -1928,10 +2189,8 @@ function toggleWishlist(id) {
   else { state.wishlist.push(id); showToast("Saved to Wishlist ♡"); }
   persistUserBag(true);
   updateHeaderBadges();
-  if (state.currentPage === "home") renderHome();
-  if (state.currentPage === "shop") renderShop();
+  syncWishlistButtonsInDOM();
   if (state.currentPage === "account") renderAccountView();
-  if (state.currentPage === "product") renderProductPage();
 }
 
 function addToCart(id) {
@@ -2253,7 +2512,7 @@ function renderCart() {
       const prod = state.products.find(p => p.id === item.id) || DEFAULT_PRODUCTS[0];
       return `
         <div class="cart-item">
-          <a class="cart-thumb" href="${productUrl(item.id)}">${renderProductMedia(prod)}</a>
+          <a class="cart-thumb" href="${productUrl(item.id)}">${renderProductMedia(prod, "thumb")}</a>
           <div style="flex:1;">
             <a href="${productUrl(item.id)}" style="font-family:var(--font-serif); font-size:1.18rem; font-weight:600; color:#fff;">${escapeHTML(item.name)}</a>
             <div style="font-size:0.84rem; color:var(--gold-light); font-weight:600;">₹${Number(item.price).toLocaleString("en-IN")}</div>
@@ -2738,9 +2997,7 @@ function logoutCustomer() {
   state.wishlist = loadLS(getScopedWishlistKey(null), []);
   renderSiteHeader();
   renderCart();
-  if (state.currentPage === "home") renderHome();
-  if (state.currentPage === "shop") renderShop();
-  if (state.currentPage === "product") renderProductPage();
+  syncWishlistButtonsInDOM();
   if (state.currentPage === "account") renderAccountView();
   showToast("Signed out — your private bag is safely saved to your account.");
 }
@@ -3010,7 +3267,7 @@ function renderAdminCatalog() {
           <tr>
             <td>
               <div style="display:flex; align-items:center; gap:0.85rem;">
-                <div class="admin-thumb">${renderProductMedia(p)}</div>
+                <div class="admin-thumb">${renderProductMedia(p, "thumb")}</div>
                 <div>
                   <strong style="color:#fff;">${escapeHTML(p.name)}</strong>
                   ${p.featured ? `<span style="margin-left:0.4rem; font-size:0.65rem; color:var(--gold-light); border:1px solid var(--gold-dim); padding:1px 6px; border-radius:999px;">★ Featured</span>` : ""}
@@ -3183,8 +3440,10 @@ function renderEditorGallery() {
       <div class="gallery-chip-item">
         <div class="gallery-chip-media">
           ${isVid
-            ? `<video src="${escapeHTML(src)}"${posterAttr} autoplay muted loop playsinline webkit-playsinline preload="metadata" onerror="retryCloudinaryVideo(this)"></video>`
-            : `<img src="${escapeHTML(src)}" alt="Slide #${slideNum}" />`}
+            ? (poster
+                ? `<img src="${escapeHTML(getCloudinaryVideoPoster(src, "thumb"))}" alt="Video Slide #${slideNum}" loading="lazy" decoding="async" />`
+                : `<video src="${escapeHTML(src)}" muted playsinline webkit-playsinline preload="metadata"></video>`)
+            : `<img src="${escapeHTML(optimizeCloudinaryImageUrl(src, "thumb"))}" alt="Slide #${slideNum}" loading="lazy" decoding="async" />`}
           <span class="gallery-slide-badge">#${slideNum}</span>
           ${isVid ? `<span class="gallery-video-badge">▶ Video</span>` : ""}
         </div>
@@ -3339,9 +3598,9 @@ function buildOptimizedCloudinaryUrl(cldResponse, isVid) {
     }
     return rawUrl;
   }
-  // Deliver HD images via automatic WebP/AVIF + smart HD quality
+  // Deliver crisp HD images via automatic WebP/AVIF + 1200px smart cap (fast mobile decode)
   if (rawUrl.includes("/image/upload/")) {
-    return rawUrl.replace("/image/upload/", "/image/upload/f_auto,q_auto:good/");
+    return rawUrl.replace("/image/upload/", "/image/upload/c_limit,w_1200,f_auto,q_auto:good/");
   }
   return rawUrl;
 }
@@ -3496,7 +3755,7 @@ function updateEditorPreview(src, name = "Divine Ray", palette = null) {
     const isVid = isVideoMedia(cleanSrc);
     const mediaHtml = isVid
       ? renderMediaTag(cleanSrc, name || "Divine Ray Video", false)
-      : `<img src="${escapeHTML(cleanSrc)}" alt="Slide #1 Cover Preview" />`;
+      : `<img src="${escapeHTML(optimizeCloudinaryImageUrl(cleanSrc, "hero"))}" alt="Slide #1 Cover Preview" decoding="async" />`;
     box.innerHTML = `${mediaHtml}<span class="editor-cover-badge">#1 • Main Cover${isVid ? " ▶" : ""}</span>`;
   } else {
     box.innerHTML = generateWovenSVG({ id: "preview", name: name || "Divine Ray", palette });
@@ -4450,6 +4709,50 @@ function injectProAuthStyles() {
       font-weight: 700; cursor: pointer;
     }
     .gallery-mini-btn.rep:hover { background: rgba(125, 35, 55, 0.78); }
+    /* ===== 60FPS GPU SWIPE, IMAGE SHIMMER & ZERO-JANK MOBILE ENGINE ===== */
+    .pdp-swipe-track {
+      transform: translateZ(0);
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      contain: layout style;
+    }
+    .pdp-slide {
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      transform: translateZ(0);
+      contain: layout paint style;
+      background: linear-gradient(110deg, #1a0d13 25%, #27131d 50%, #1a0d13 75%);
+    }
+    .pdp-slide img, .pdp-slide video, .product-media img, .product-media video {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      transform: translateZ(0);
+    }
+    .pdp-thumb {
+      contain: layout paint style;
+      transform: translateZ(0);
+    }
+    .pdp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .product-media {
+      background: linear-gradient(110deg, #1a0d13 25%, #27131d 50%, #1a0d13 75%);
+      contain: layout paint style;
+    }
+    .product-card {
+      contain: layout style paint;
+      content-visibility: auto;
+      contain-intrinsic-size: 340px 440px;
+    }
+    @media (max-width: 900px), (hover: none) {
+      .orb, .orb-1, .orb-2 {
+        animation: none !important;
+        filter: blur(42px) !important;
+        opacity: 0.22 !important;
+        pointer-events: none;
+      }
+      .ambient-grid { display: none !important; }
+      .product-card, .lux-card { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+    }
     @media (max-width: 560px) { .ot-label { font-size: 0.62rem; } .ot-dot { width: 21px; height: 21px; font-size: 0.64rem; } }
   `;
   document.head.appendChild(style);
