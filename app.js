@@ -645,20 +645,93 @@ function getCloudinaryVideoPoster(src, variant = "pdp") {
     .replace(/\.(mp4|mov|webm|m4v|3gp)(\?.*)?$/i, ".jpg");
 }
 
-function retryCloudinaryVideo(videoEl) {
+/* ===== UNIVERSAL CROSS-BROWSER VIDEO PLAYBACK ENGINE =====
+   Fixes Firefox, Safari/iOS, Brave, Samsung Internet & Edge playback:
+   - Forces muted/playsInline IDL properties BEFORE load/play (fixes innerHTML muted bug)
+   - Retries cleanly on loadeddata/canplay (fixes readyState===0 AbortError stalls)
+   - Auto-falls back to universal 8-bit H.264 Main Profile + AAC 720p MP4 on codec error/stall
+   - Unlocks strict browser autoplay blockers automatically on first touch/tap */
+function getUniversalCompatVideoUrl(src) {
+  const s = String(src || "").trim().replace(/[?&]_r=\d+/g, "");
+  if (!s || !s.includes("res.cloudinary.com/") || !s.includes("/video/upload/")) return s;
+  const compatTr = "c_limit,w_720,f_mp4,vc_h264:main:3.1,ac_aac,q_auto:good";
+  if (/\/video\/upload\/(?:[^/]+\/)?v(\d+)\//.test(s)) {
+    return s
+      .replace(/\/video\/upload\/(?:[^/]+\/)?v(\d+)\//, `/video/upload/${compatTr}/v$1/`)
+      .replace(/\.(mov|webm|m4v|3gp)(\?.*)?$/i, ".mp4");
+  }
+  return s
+    .replace("/video/upload/", `/video/upload/${compatTr}/`)
+    .replace(/\.(mov|webm|m4v|3gp)(\?.*)?$/i, ".mp4");
+}
+
+function normalizeInitialVideoUrl(src) {
+  const s = String(src || "").trim();
+  if (!s || !s.includes("res.cloudinary.com/") || !s.includes("/video/upload/")) return s;
+  // Raw .mov or vc_auto (which can serve HEVC/AV1/VP9 that stalls non-Chrome browsers) -> convert immediately
+  if (/\.(mov|3gp)(\?.*)?$/i.test(s) || /vc_auto/i.test(s)) {
+    return getUniversalCompatVideoUrl(s);
+  }
+  return s;
+}
+
+function prepareVideoElement(vid) {
+  if (!vid) return;
+  // Respect explicit user unmute if they tapped the Sound On button
+  if (vid.dataset.userUnmuted !== "1") {
+    vid.defaultMuted = true;
+    vid.muted = true;
+    vid.setAttribute("muted", "");
+  }
+  vid.loop = true;
+  vid.playsInline = true;
+  vid.setAttribute("playsinline", "");
+  vid.setAttribute("webkit-playsinline", "");
+}
+
+function clearVideoStallTimer(vid) {
+  if (vid && vid._drStallTimer) {
+    clearTimeout(vid._drStallTimer);
+    vid._drStallTimer = null;
+  }
+}
+
+function pauseVideoClean(vid) {
+  if (!vid) return;
+  vid.dataset.wantPlay = "0";
+  clearVideoStallTimer(vid);
+  if (!vid.paused) {
+    try { vid.pause(); } catch {}
+  }
+}
+
+function retryCloudinaryVideo(videoEl, immediateCompat = false) {
   if (!videoEl) return;
   const attempts = Number(videoEl.dataset.retryCount || 0);
-  if (attempts >= 5) return;
+  if (attempts >= 4) return;
   videoEl.dataset.retryCount = String(attempts + 1);
   const baseSrc = videoEl.dataset.baseSrc || videoEl.getAttribute("src") || videoEl.dataset.src || "";
   if (!baseSrc) return;
   videoEl.dataset.baseSrc = baseSrc;
+
+  // On decode/codec error or stall in non-Chrome browsers, switch to universal 8-bit H.264 Main Profile 720p MP4
+  const compatUrl = getUniversalCompatVideoUrl(baseSrc);
+  const useCompat = (immediateCompat || attempts === 0) && compatUrl && compatUrl !== baseSrc;
+  const nextUrl = useCompat ? compatUrl : baseSrc;
+  const delayMs = useCompat ? 250 : 3200;
+
+  clearVideoStallTimer(videoEl);
   setTimeout(() => {
-    const sep = baseSrc.includes("?") ? "&" : "?";
-    videoEl.src = `${baseSrc}${sep}_r=${Date.now()}`;
+    if (!document.contains(videoEl)) return;
+    prepareVideoElement(videoEl);
+    const sep = nextUrl.includes("?") ? "&" : "?";
+    videoEl.src = useCompat ? nextUrl : `${nextUrl}${sep}_r=${Date.now()}`;
+    videoEl.preload = "auto";
     videoEl.load();
-    videoEl.play().catch(() => {});
-  }, 4000);
+    if (videoEl.dataset.wantPlay === "1") {
+      tryPlayVideoSafe(videoEl, videoEl.dataset.allowTap === "1");
+    }
+  }, delayMs);
 }
 
 let _gridVideoObserver = null;
@@ -667,8 +740,13 @@ function observeViewportVideos(root = document) {
   if (!vids.length) return;
   if (!("IntersectionObserver" in window)) {
     vids.forEach(v => {
-      if (!v.getAttribute("src") && v.dataset.src) v.src = v.dataset.src;
-      v.play().catch(() => {});
+      prepareVideoElement(v);
+      if (!v.getAttribute("src") && v.dataset.src) {
+        v.src = v.dataset.src;
+        v.preload = "auto";
+        v.load();
+      }
+      tryPlayVideoSafe(v, false);
     });
     return;
   }
@@ -677,21 +755,21 @@ function observeViewportVideos(root = document) {
       entries.forEach(entry => {
         const v = entry.target;
         if (entry.isIntersecting) {
+          prepareVideoElement(v);
           // Pre-buffer the video ~1 screen ahead so it plays seamlessly with zero loading
           if (!v.getAttribute("src") && v.dataset.src) {
             v.src = v.dataset.src;
             v.preload = "auto";
             v.load();
           }
-          if (entry.intersectionRatio >= 0.25 && v.paused) {
-            v.muted = true;
-            v.play().catch(() => {});
+          if (entry.intersectionRatio >= 0.2) {
+            tryPlayVideoSafe(v, false);
           }
-        } else if (!v.paused) {
-          v.pause();
+        } else {
+          pauseVideoClean(v);
         }
       });
-    }, { threshold: [0, 0.25], rootMargin: "450px 0px" });
+    }, { threshold: [0, 0.2], rootMargin: "450px 0px" });
   }
   vids.forEach(v => _gridVideoObserver.observe(v));
 }
@@ -713,9 +791,13 @@ function showVideoTapOverlay(vid) {
   btn.addEventListener("click", (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
-    vid.muted = true;
-    vid.loop = true;
-    vid.playsInline = true;
+    vid.dataset.wantPlay = "1";
+    prepareVideoElement(vid);
+    if (!vid.getAttribute("src") && vid.dataset.src) {
+      vid.src = vid.dataset.src;
+      vid.preload = "auto";
+      vid.load();
+    }
     const p = vid.play();
     if (p && typeof p.then === "function") {
       p.then(() => clearVideoTapOverlay(vid)).catch(() => {});
@@ -728,25 +810,101 @@ function showVideoTapOverlay(vid) {
 
 function tryPlayVideoSafe(vid, allowTapFallback = true) {
   if (!vid) return;
-  vid.loop = true;
-  vid.playsInline = true;
+  vid.dataset.wantPlay = "1";
+  vid.dataset.allowTap = allowTapFallback ? "1" : "0";
+  prepareVideoElement(vid);
+
   if (!vid.dataset.playBound) {
     vid.dataset.playBound = "1";
-    vid.addEventListener("playing", () => clearVideoTapOverlay(vid));
+    const onReady = () => {
+      if (vid.dataset.wantPlay === "1" && vid.paused) {
+        prepareVideoElement(vid);
+        const rp = vid.play();
+        if (rp && typeof rp.catch === "function") {
+          rp.catch((err) => {
+            if (err && err.name === "NotAllowedError" && vid.dataset.allowTap === "1") {
+              showVideoTapOverlay(vid);
+            }
+          });
+        }
+      }
+    };
+    vid.addEventListener("loadeddata", onReady);
+    vid.addEventListener("canplay", onReady);
+    vid.addEventListener("playing", () => {
+      clearVideoTapOverlay(vid);
+      clearVideoStallTimer(vid);
+      vid.dataset.autoplayBlocked = "0";
+    });
+    // Allow tapping directly on a paused PDP video to start playback on any mobile browser
+    if (vid.closest(".pdp-slide")) {
+      vid.addEventListener("click", () => {
+        if (vid.paused) {
+          vid.dataset.wantPlay = "1";
+          prepareVideoElement(vid);
+          vid.play().then(() => clearVideoTapOverlay(vid)).catch(() => {});
+        }
+      });
+    }
   }
+
+  // If previous error occurred, trigger universal codec recovery immediately
+  if (vid.error) {
+    retryCloudinaryVideo(vid, true);
+    return;
+  }
+
+  // Watchdog: if a non-Chrome browser gets stuck at readyState < 2 (codec/profile hang), auto-switch to universal H.264 Main 720p
+  clearVideoStallTimer(vid);
+  vid._drStallTimer = setTimeout(() => {
+    if (!document.contains(vid) || vid.dataset.wantPlay !== "1") return;
+    if (vid.dataset.autoplayBlocked === "1") return;
+    if (vid.paused && vid.readyState < 2 && Number(vid.dataset.retryCount || 0) < 2) {
+      retryCloudinaryVideo(vid, true);
+    }
+  }, 4200);
+
   const p = vid.play();
   if (p && typeof p.catch === "function") {
-    p.catch(() => {
+    p.catch((err) => {
+      const name = err?.name || "";
+      // Still buffering (AbortError / NotSupportedError while readyState < 2) -> let loadeddata/canplay resume seamlessly
+      if ((name === "AbortError" || vid.readyState < 2) && name !== "NotAllowedError") {
+        return;
+      }
+      // Retry explicitly muted once more before flagging browser autoplay block
+      vid.defaultMuted = true;
       vid.muted = true;
       const p2 = vid.play();
       if (p2 && typeof p2.catch === "function") {
-        p2.catch(() => {
-          // iPhone Low Power Mode or strict WebView autoplay block -> show crisp 1-tap play pill
-          if (allowTapFallback) showVideoTapOverlay(vid);
+        p2.catch((err2) => {
+          const n2 = err2?.name || name;
+          if (n2 === "NotAllowedError") {
+            vid.dataset.autoplayBlocked = "1";
+            if (allowTapFallback) showVideoTapOverlay(vid);
+          } else if (n2 === "NotSupportedError") {
+            retryCloudinaryVideo(vid, true);
+          }
         });
       }
     });
   }
+}
+
+function unlockBlockedVideosOnGesture() {
+  if (document.hidden) return;
+  document.querySelectorAll("video[data-want-play='1']").forEach(v => {
+    if (v.paused) {
+      prepareVideoElement(v);
+      const p = v.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          clearVideoTapOverlay(v);
+          v.dataset.autoplayBlocked = "0";
+        }).catch(() => {});
+      }
+    }
+  });
 }
 
 function resumeVisibleVideosOnReturn() {
@@ -768,12 +926,16 @@ if (!window._drVisibilityVideoHooked) {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       pauseAllPdpVideos();
-      document.querySelectorAll("video[data-viewport-play='1']").forEach(v => { if (!v.paused) v.pause(); });
+      document.querySelectorAll("video[data-viewport-play='1']").forEach(v => pauseVideoClean(v));
     } else {
       resumeVisibleVideosOnReturn();
     }
   });
   window.addEventListener("pageshow", () => resumeVisibleVideosOnReturn());
+  // Automatically wake muted videos blocked by Firefox/Brave/Safari/Samsung Internet on first touch
+  ["touchstart", "pointerdown", "click"].forEach(ev => {
+    document.addEventListener(ev, unlockBlockedVideosOnGesture, { passive: true });
+  });
 }
 
 function generateWovenSVG(prod) {
@@ -922,26 +1084,27 @@ function renderMediaTag(src, altText = "Divine Ray Creation", withMuteBtn = fals
   const deferVideo = Boolean(opts.deferVideo);
 
   if (isVideoMedia(clean)) {
+    const videoSrc = normalizeInitialVideoUrl(clean);
     const poster = getCloudinaryVideoPoster(clean, variant);
     // Thumbnails NEVER spawn heavy video decoders — render crisp lightweight poster JPG instead
     if (variant === "thumb") {
       if (poster) {
         return `<img src="${escapeHTML(poster)}" alt="${escapeHTML(altText)}" loading="lazy" decoding="async" />`;
       }
-      return `<video src="${escapeHTML(clean)}" muted playsinline webkit-playsinline preload="metadata"></video>`;
+      return `<video src="${escapeHTML(videoSrc)}" muted playsinline webkit-playsinline preload="metadata"></video>`;
     }
     const muteControl = withMuteBtn
       ? `<button type="button" class="pdp-mute-btn" onclick="toggleSlideMute(this)">🔇 Sound Off</button>`
       : "";
     const posterAttr = poster ? ` poster="${escapeHTML(poster)}"` : "";
-    // Inactive PDP slides & offscreen grid videos defer stream loading until visible/active
+    // Inactive PDP slides & offscreen grid videos hydrate via prewarmPdpSlideBitmaps / observeViewportVideos
     if (deferVideo) {
-      return `<video data-src="${escapeHTML(clean)}"${posterAttr} muted loop playsinline webkit-playsinline preload="none" onerror="retryCloudinaryVideo(this)" aria-label="${escapeHTML(altText)}"></video>${muteControl}`;
+      return `<video data-src="${escapeHTML(videoSrc)}"${posterAttr} muted loop playsinline webkit-playsinline preload="none" onerror="retryCloudinaryVideo(this)" aria-label="${escapeHTML(altText)}"></video>${muteControl}`;
     }
     if (variant === "card") {
-      return `<video data-src="${escapeHTML(clean)}" data-viewport-play="1"${posterAttr} muted loop playsinline webkit-playsinline preload="none" onerror="retryCloudinaryVideo(this)" aria-label="${escapeHTML(altText)}"></video>${muteControl}`;
+      return `<video data-src="${escapeHTML(videoSrc)}" data-viewport-play="1"${posterAttr} muted loop playsinline webkit-playsinline preload="none" onerror="retryCloudinaryVideo(this)" aria-label="${escapeHTML(altText)}"></video>${muteControl}`;
     }
-    return `<video src="${escapeHTML(clean)}"${posterAttr} autoplay muted loop playsinline webkit-playsinline preload="auto" onerror="retryCloudinaryVideo(this)" aria-label="${escapeHTML(altText)}"></video>${muteControl}`;
+    return `<video src="${escapeHTML(videoSrc)}"${posterAttr} autoplay muted loop playsinline webkit-playsinline preload="auto" onerror="retryCloudinaryVideo(this)" aria-label="${escapeHTML(altText)}"></video>${muteControl}`;
   }
 
   const optimizedSrc = optimizeCloudinaryImageUrl(clean, variant);
@@ -977,7 +1140,11 @@ function toggleSlideMute(btn) {
   const video = btn.parentElement?.querySelector("video");
   if (!video) return;
   video.muted = !video.muted;
+  video.dataset.userUnmuted = video.muted ? "0" : "1";
   btn.textContent = video.muted ? "🔇 Sound Off" : "🔊 Sound On";
+  if (video.paused) {
+    video.play().then(() => clearVideoTapOverlay(video)).catch(() => {});
+  }
 }
 
 let _pdpActiveIdx = 0;
@@ -1021,7 +1188,7 @@ function setPdpIndicatorsOnly(activeIdx) {
 function pauseAllPdpVideos() {
   for (let i = 0; i < _pdpCache.slides.length; i++) {
     const vid = _pdpCache.slides[i].querySelector("video");
-    if (vid && !vid.paused) vid.pause();
+    if (vid) pauseVideoClean(vid);
   }
 }
 
@@ -1030,12 +1197,14 @@ function syncPdpSlideVideoPlayback(activeIdx) {
   for (let i = 0; i < slides.length; i++) {
     const vid = slides[i].querySelector("video");
     if (!vid) continue;
-    vid.loop = true;
-    vid.playsInline = true;
     if (i === activeIdx) {
-      // Hydrate deferred video stream on-demand ONLY when this slide is active
+      prepareVideoElement(vid);
       if (!vid.getAttribute("src") && vid.dataset.src) {
         vid.src = vid.dataset.src;
+        vid.preload = "auto";
+        vid.load();
+      } else if (vid.readyState === 0 && vid.networkState !== 2 && vid.getAttribute("src")) {
+        // Wake suspended off-screen video decoder in Firefox/Safari/Samsung Internet carousels
         vid.preload = "auto";
         vid.load();
       }
@@ -1044,8 +1213,8 @@ function syncPdpSlideVideoPlayback(activeIdx) {
       } else {
         clearVideoTapOverlay(vid);
       }
-    } else if (!vid.paused) {
-      vid.pause();
+    } else {
+      pauseVideoClean(vid);
     }
   }
 }
@@ -1082,6 +1251,7 @@ function prewarmPdpSlideBitmaps() {
       setTimeout(() => {
         if (!document.contains(vid)) return;
         if (!vid.getAttribute("src") && vid.dataset.src) {
+          prepareVideoElement(vid);
           vid.src = vid.dataset.src;
           vid.preload = "auto";
           vid.load();
@@ -3978,7 +4148,7 @@ function buildOptimizedCloudinaryUrl(cldResponse, isVid) {
     if (eagerUrl) return eagerUrl;
     if (rawUrl.includes("/video/upload/")) {
       return rawUrl
-        .replace("/video/upload/", "/video/upload/f_mp4,vc_h264,q_auto:good/")
+        .replace("/video/upload/", "/video/upload/f_mp4,vc_h264:main:3.1,ac_aac,q_auto:good/")
         .replace(/\.(mov|webm|m4v|3gp)(\?.*)?$/i, ".mp4");
     }
     return rawUrl;
