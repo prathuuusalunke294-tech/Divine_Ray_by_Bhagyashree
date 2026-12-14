@@ -591,14 +591,15 @@ function isVideoMedia(src) {
 function optimizeCloudinaryImageUrl(src, variant = "card") {
   const s = String(src || "").trim();
   if (!s || !s.includes("res.cloudinary.com/") || !s.includes("/image/upload/")) return s;
+  // ONE shared fast HD URL across Hero, Collection Cards & Product Page -> 0ms instant reuse across pages!
+  const SHARED_HD = "c_limit,w_840,h_1050,f_auto,q_auto:good";
   const transforms = {
-    blur:  "c_limit,w_48,h_64,e_blur:250,f_auto,q_auto:eco",
     thumb: "c_fill,w_200,h_200,g_auto,f_auto,q_auto:eco",
-    card:  "c_limit,w_640,h_760,f_auto,q_auto:good",
-    hero:  "c_limit,w_760,h_760,f_auto,q_auto:good",
-    pdp:   "c_limit,w_1080,h_1440,f_auto,q_auto:best"
+    card:  SHARED_HD,
+    hero:  SHARED_HD,
+    pdp:   SHARED_HD
   };
-  const tr = transforms[variant] || transforms.card;
+  const tr = transforms[variant] || SHARED_HD;
   // 1. Standard Cloudinary URL with /v123456/ version segment (replaces any prior transform cleanly)
   if (/\/image\/upload\/(?:[^/]+\/)?v(\d+)\//.test(s)) {
     return s.replace(/\/image\/upload\/(?:[^/]+\/)?v(\d+)\//, `/image/upload/${tr}/v$1/`);
@@ -620,10 +621,9 @@ function optimizeCloudinaryImageUrl(src, variant = "card") {
 
 function getInstantMediaBackdropStyle(src, variant = "pdp") {
   const clean = String(src || "").trim();
-  if (!clean) return "";
-  const bgUrl = isVideoMedia(clean)
-    ? getCloudinaryVideoPoster(clean, variant)
-    : (clean.includes("res.cloudinary.com/") ? optimizeCloudinaryImageUrl(clean, "blur") : "");
+  if (!clean || !isVideoMedia(clean)) return "";
+  // Only set poster backdrop for videos (avoids firing a second blur HTTP request for every photo!)
+  const bgUrl = getCloudinaryVideoPoster(clean, variant);
   if (!bgUrl) return "";
   return ` style="background-image:url('${escapeHTML(bgUrl)}');background-size:cover;background-position:center;"`;
 }
@@ -631,12 +631,10 @@ function getInstantMediaBackdropStyle(src, variant = "pdp") {
 function getCloudinaryVideoPoster(src, variant = "pdp") {
   const s = String(src || "");
   if (!s.includes("res.cloudinary.com/") || !s.includes("/video/upload/")) return "";
-  const posterTr = {
-    thumb: "so_auto,c_fill,w_200,h_200,g_auto,f_jpg,q_auto:eco",
-    card:  "so_auto,c_limit,w_640,h_760,f_jpg,q_auto:good",
-    hero:  "so_auto,c_limit,w_760,h_760,f_jpg,q_auto:good",
-    pdp:   "so_auto,c_limit,w_900,h_1200,f_jpg,q_auto:good"
-  }[variant] || "so_auto,c_limit,w_900,h_1200,f_jpg,q_auto:good";
+  const SHARED_POSTER = "so_auto,c_limit,w_840,h_1050,f_jpg,q_auto:good";
+  const posterTr = variant === "thumb"
+    ? "so_auto,c_fill,w_200,h_200,g_auto,f_jpg,q_auto:eco"
+    : SHARED_POSTER;
   if (/\/video\/upload\/(?:[^/]+\/)?v(\d+)\//.test(s)) {
     return s
       .replace(/\/video\/upload\/(?:[^/]+\/)?v(\d+)\//, `/video/upload/${posterTr}/v$1/`)
@@ -679,7 +677,7 @@ function observeViewportVideos(root = document) {
       entries.forEach(entry => {
         const v = entry.target;
         if (entry.isIntersecting) {
-          // Pre-buffer the video ~1 screen ahead so it is ALREADY loaded when scrolled into view
+          // Pre-buffer the video ~1 screen ahead so it plays seamlessly with zero loading
           if (!v.getAttribute("src") && v.dataset.src) {
             v.src = v.dataset.src;
             v.preload = "auto";
@@ -943,7 +941,7 @@ function renderMediaTag(src, altText = "Divine Ray Creation", withMuteBtn = fals
     if (variant === "card") {
       return `<video data-src="${escapeHTML(clean)}" data-viewport-play="1"${posterAttr} muted loop playsinline webkit-playsinline preload="none" onerror="retryCloudinaryVideo(this)" aria-label="${escapeHTML(altText)}"></video>${muteControl}`;
     }
-    return `<video src="${escapeHTML(clean)}"${posterAttr} autoplay muted loop playsinline webkit-playsinline preload="metadata" onerror="retryCloudinaryVideo(this)" aria-label="${escapeHTML(altText)}"></video>${muteControl}`;
+    return `<video src="${escapeHTML(clean)}"${posterAttr} autoplay muted loop playsinline webkit-playsinline preload="auto" onerror="retryCloudinaryVideo(this)" aria-label="${escapeHTML(altText)}"></video>${muteControl}`;
   }
 
   const optimizedSrc = optimizeCloudinaryImageUrl(clean, variant);
@@ -1053,41 +1051,56 @@ function syncPdpSlideVideoPlayback(activeIdx) {
 }
 
 function prewarmPdpSlideBitmaps() {
-  // 1. Pre-decode all PDP slide images so jumping to ANY slide is 0ms instant
-  const imgs = _pdpCache.slides
+  // 1. Pre-warm remaining slide photos right after Slide #1 is ready
+  const firstImg = _pdpCache.slides[0]?.querySelector("img");
+  const restImgs = _pdpCache.slides
     .slice(1)
     .map(s => s.querySelector("img"))
     .filter(Boolean);
-  imgs.forEach(img => {
-    if (img.loading === "lazy") img.loading = "eager";
-    if (img.complete && typeof img.decode === "function") {
-      img.decode().catch(() => {});
-    } else {
-      img.addEventListener("load", () => {
-        if (typeof img.decode === "function") img.decode().catch(() => {});
-      }, { once: true });
-    }
-  });
 
-  // 2. Pre-buffer off-screen PDP videos in the background (kept PAUSED until active so GPU never lags)
+  // 2. Pre-buffer off-screen PDP videos in the background (kept PAUSED until swiped onto so playback is instant with zero loading)
   const vids = _pdpCache.slides
     .map((s, idx) => ({ vid: s.querySelector("video"), idx }))
     .filter(x => x.vid && x.idx > 0);
-  if (!vids.length) return;
 
-  const bufferVideos = () => {
+  const startWarming = () => {
+    restImgs.forEach((img, i) => {
+      setTimeout(() => {
+        if (!document.contains(img)) return;
+        if (img.loading === "lazy") img.loading = "eager";
+        if (img.complete && typeof img.decode === "function") {
+          img.decode().catch(() => {});
+        } else {
+          img.addEventListener("load", () => {
+            if (typeof img.decode === "function") img.decode().catch(() => {});
+          }, { once: true });
+        }
+      }, i * 120);
+    });
+
     vids.forEach(({ vid }, n) => {
       setTimeout(() => {
+        if (!document.contains(vid)) return;
         if (!vid.getAttribute("src") && vid.dataset.src) {
           vid.src = vid.dataset.src;
           vid.preload = "auto";
           vid.load();
         }
-      }, n * 220);
+      }, 150 + n * 220);
     });
   };
-  const schedule = window.requestIdleCallback || ((cb) => setTimeout(cb, 300));
-  schedule(bufferVideos);
+
+  if (!restImgs.length && !vids.length) return;
+  if (!firstImg || firstImg.complete) {
+    const schedule = window.requestIdleCallback || ((cb) => setTimeout(cb, 180));
+    schedule(startWarming);
+  } else {
+    let started = false;
+    const go = () => { if (!started) { started = true; startWarming(); } };
+    firstImg.addEventListener("load", go, { once: true });
+    firstImg.addEventListener("error", go, { once: true });
+    setTimeout(go, 900);
+  }
 }
 
 function jumpPdpTrackInstantly(track, targetLeft) {
@@ -1328,11 +1341,11 @@ function renderProductPage() {
     `Hello Divine Ray by Bhagyashree! I would like a Live WhatsApp Video Preview for:\n• ${p.name} (${p.id})\n• Price: ₹${Number(p.price).toLocaleString("en-IN")}\n• Link: ${liveUrl}`
   );
 
-  // Build Swipe Slides HTML (all slide photos eager HD with instant blur backdrop; Slide 2+ videos pre-buffer silently)
+  // Build Swipe Slides HTML (Slide #1 gets immediate top priority; Slides 2+ warm right after Slide #1 finishes)
   const slidesHTML = hasSlides
     ? mediaList.map((src, i) => {
         const bgStyle = getInstantMediaBackdropStyle(src, "pdp");
-        return `<div class="pdp-slide"${bgStyle}>${renderMediaTag(src, `${p.name} view ${i + 1}`, true, { variant: "pdp", eager: true, highPriority: i === 0, deferVideo: i > 0 })}</div>`;
+        return `<div class="pdp-slide"${bgStyle}>${renderMediaTag(src, `${p.name} view ${i + 1}`, true, { variant: "pdp", eager: i === 0, highPriority: i === 0, deferVideo: i > 0 })}</div>`;
       }).join("")
     : `<div class="pdp-slide">${generateWovenSVG(p)}</div>`;
 
@@ -2155,15 +2168,7 @@ function renderHome() {
   if (heroSlot) {
     const heroProd = state.products.find(p => p.name.toLowerCase().includes("paithani")) || state.products[0];
     if (heroProd) {
-      const heroFirst = getProductMediaList(heroProd)[0] || "";
-      const heroBg = !isVideoMedia(heroFirst) && heroFirst.includes("res.cloudinary.com/")
-        ? optimizeCloudinaryImageUrl(heroFirst, "blur")
-        : "";
-      if (heroBg) {
-        heroSlot.style.backgroundImage = `url('${heroBg}')`;
-        heroSlot.style.backgroundSize = "cover";
-        heroSlot.style.backgroundPosition = "center";
-      }
+      heroSlot.style.backgroundImage = "";
       heroSlot.innerHTML = `<a href="${productUrl(heroProd.id)}" style="display:block;width:100%;height:100%;">${renderProductMedia(heroProd, "hero")}</a>`;
       hydrateReadyImages(heroSlot);
     }
@@ -3781,6 +3786,21 @@ function moveGalleryItem(idx, delta) {
   showToast(`Moved to Slide #${target + offset} — tap Save to keep order`);
 }
 
+function getMediaHostBadgeHTML(src) {
+  const s = String(src || "").trim();
+  if (!s) return "";
+  if (s.includes("res.cloudinary.com/")) {
+    return `<span style="position:absolute;right:6px;top:6px;z-index:3;background:rgba(16,80,48,0.92);color:#9CF2C4;border:1px solid rgba(156,242,196,0.45);font-size:0.58rem;font-weight:700;padding:2px 6px;border-radius:999px;pointer-events:none;">☁️ Fast CDN</span>`;
+  }
+  if (s.includes("pythonanywhere.com/uploads/")) {
+    return `<span style="position:absolute;right:6px;top:6px;z-index:3;background:rgba(130,68,12,0.94);color:#FFE082;border:1px solid rgba(255,224,130,0.55);font-size:0.58rem;font-weight:700;padding:2px 6px;border-radius:999px;pointer-events:none;">🐢 Slow Server</span>`;
+  }
+  if (s.startsWith("data:")) {
+    return `<span style="position:absolute;right:6px;top:6px;z-index:3;background:rgba(110,30,50,0.92);color:#FFD6DF;border:1px solid rgba(255,190,205,0.45);font-size:0.58rem;font-weight:700;padding:2px 6px;border-radius:999px;pointer-events:none;">📦 Local Base64</span>`;
+  }
+  return "";
+}
+
 function renderEditorGallery() {
   const box = document.getElementById("editorGalleryList");
   if (!box) return;
@@ -3809,6 +3829,7 @@ function renderEditorGallery() {
                 : `<video src="${escapeHTML(src)}" muted playsinline webkit-playsinline preload="metadata"></video>`)
             : `<img src="${escapeHTML(optimizeCloudinaryImageUrl(src, "thumb"))}" alt="Slide #${slideNum}" loading="lazy" decoding="async" />`}
           <span class="gallery-slide-badge">#${slideNum}</span>
+          ${getMediaHostBadgeHTML(src)}
           ${isVid ? `<span class="gallery-video-badge">▶ Video</span>` : ""}
         </div>
         <div class="gallery-seq-row">
@@ -4120,7 +4141,7 @@ function updateEditorPreview(src, name = "Divine Ray", palette = null) {
     const mediaHtml = isVid
       ? renderMediaTag(cleanSrc, name || "Divine Ray Video", false)
       : `<img src="${escapeHTML(optimizeCloudinaryImageUrl(cleanSrc, "hero"))}" alt="Slide #1 Cover Preview" decoding="async" />`;
-    box.innerHTML = `${mediaHtml}<span class="editor-cover-badge">#1 • Main Cover${isVid ? " ▶" : ""}</span>`;
+    box.innerHTML = `${mediaHtml}<span class="editor-cover-badge">#1 • Main Cover${isVid ? " ▶" : ""}</span>${getMediaHostBadgeHTML(cleanSrc)}`;
   } else {
     box.innerHTML = generateWovenSVG({ id: "preview", name: name || "Divine Ray", palette });
   }
@@ -5269,6 +5290,12 @@ function updateProductSeoAndSchema(p, reviews = []) {
 /* =====================================================================
    MULTIPAGE BOOTSTRAPPER
 ===================================================================== */
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   injectProAuthStyles();
   injectGlobalShell();
