@@ -305,7 +305,7 @@ function renderSiteHeader() {
       <div class="nav-wrap">
         <a class="brand" href="index.html" aria-label="Divine Ray Home">
           <div class="brand-monogram">
-            <img src="logo.png" alt="Divine Ray Logo" data-dr-variant="logo" onload="downscaleOversizedImageIfNeeded(this, 'logo')" />
+            <img src="logo.png" alt="Divine Ray Logo" />
           </div>
           <div class="brand-text">
             <span class="brand-title">DIVINE RAY</span>
@@ -806,133 +806,6 @@ function generateWovenSVG(prod) {
   `;
 }
 
-/* ===== UNIVERSAL LEGACY / NON-CLOUDINARY IMAGE GPU DOWNSCALER =====
-   Automatically compresses oversized pre-Cloudinary (/uploads/...) or
-   high-MP local images into exact-ratio screen-sized GPU bitmaps (~1.2 MB
-   instead of 48-96 MB) with silent fallback if CORS blocks pixel access. */
-const _drDownscaledCache = new Map();
-const _drDownscaleInFlight = new Map();
-const _DR_VARIANT_BOUNDS = {
-  logo:  { maxW: 160,  maxH: 160,  q: 0.86 },
-  thumb: { maxW: 220,  maxH: 220,  q: 0.80 },
-  card:  { maxW: 680,  maxH: 820,  q: 0.84 },
-  hero:  { maxW: 800,  maxH: 800,  q: 0.85 },
-  pdp:   { maxW: 1120, maxH: 1480, q: 0.88 }
-};
-
-function isSameOriginOrDataImage(url) {
-  if (!url) return false;
-  if (url.startsWith("data:image/")) return true;
-  try {
-    return new URL(url, location.href).origin === location.origin;
-  } catch {
-    return false;
-  }
-}
-
-function renderDrawableToBlobUrl(drawable, tw, th, quality) {
-  return new Promise((resolve) => {
-    try {
-      const canvas = document.createElement("canvas");
-      canvas.width = tw;
-      canvas.height = th;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return resolve(null);
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(drawable, 0, 0, tw, th);
-      canvas.toBlob((blob) => {
-        resolve(blob ? URL.createObjectURL(blob) : null);
-      }, "image/jpeg", quality);
-    } catch {
-      resolve(null);
-    }
-  });
-}
-
-async function downscaleOversizedImageIfNeeded(imgEl, variant = "card") {
-  if (!imgEl || imgEl.dataset.drDownscaled === "1") return;
-  const origSrc = imgEl.dataset.origSrc || imgEl.getAttribute("src") || "";
-  if (!origSrc || origSrc.startsWith("blob:") || origSrc.includes("res.cloudinary.com/") || /\.svg(\?|$)/i.test(origSrc)) {
-    return;
-  }
-  const bounds = _DR_VARIANT_BOUNDS[variant] || _DR_VARIANT_BOUNDS.card;
-  const nw = imgEl.naturalWidth || 0;
-  const nh = imgEl.naturalHeight || 0;
-  if (!nw || !nh) return;
-  // Only downscale when significantly larger than the slot needs
-  if (nw <= bounds.maxW * 1.15 && nh <= bounds.maxH * 1.15) {
-    imgEl.dataset.drDownscaled = "1";
-    return;
-  }
-
-  const cacheKey = `${origSrc}|${variant}`;
-  if (_drDownscaledCache.has(cacheKey)) {
-    const cachedUrl = _drDownscaledCache.get(cacheKey);
-    imgEl.dataset.drDownscaled = "1";
-    if (cachedUrl && imgEl.src !== cachedUrl) imgEl.src = cachedUrl;
-    return;
-  }
-
-  imgEl.dataset.drDownscaled = "1";
-  const scale = Math.min(bounds.maxW / nw, bounds.maxH / nh, 1);
-  const tw = Math.max(1, Math.round(nw * scale));
-  const th = Math.max(1, Math.round(nh * scale));
-
-  let job = _drDownscaleInFlight.get(cacheKey);
-  if (!job) {
-    job = (async () => {
-      try {
-        // Fast path: same-origin (logo.png) or data: URI — zero extra network request
-        if (isSameOriginOrDataImage(origSrc)) {
-          return await renderDrawableToBlobUrl(imgEl, tw, th, bounds.q);
-        }
-        // Cross-origin legacy image (e.g., PythonAnywhere /uploads/...) via CORS fetch
-        const resp = await fetch(origSrc, { mode: "cors", credentials: "omit" });
-        if (!resp.ok) return null;
-        const rawBlob = await resp.blob();
-        if (typeof createImageBitmap === "function") {
-          let bmp = null;
-          try {
-            bmp = await createImageBitmap(rawBlob, { resizeWidth: tw, resizeHeight: th, resizeQuality: "high" });
-          } catch {
-            bmp = await createImageBitmap(rawBlob);
-          }
-          const outUrl = await renderDrawableToBlobUrl(bmp, tw, th, bounds.q);
-          try { bmp.close(); } catch {}
-          return outUrl;
-        }
-        return await new Promise((resolve) => {
-          const tmpUrl = URL.createObjectURL(rawBlob);
-          const tmpImg = new Image();
-          tmpImg.onload = async () => {
-            const outUrl = await renderDrawableToBlobUrl(tmpImg, tw, th, bounds.q);
-            URL.revokeObjectURL(tmpUrl);
-            resolve(outUrl);
-          };
-          tmpImg.onerror = () => { URL.revokeObjectURL(tmpUrl); resolve(null); };
-          tmpImg.src = tmpUrl;
-        });
-      } catch {
-        // If CORS blocks pixel access, leave original image visible untouched
-        return null;
-      } finally {
-        _drDownscaleInFlight.delete(cacheKey);
-      }
-    })();
-    _drDownscaleInFlight.set(cacheKey, job);
-  }
-
-  const downscaledUrl = await job;
-  if (downscaledUrl) {
-    _drDownscaledCache.set(cacheKey, downscaledUrl);
-    if (document.contains(imgEl) && imgEl.src !== downscaledUrl) {
-      imgEl.classList.add("img-ready");
-      imgEl.src = downscaledUrl;
-    }
-  }
-}
-
 function onMediaImgLoaded(imgEl) {
   if (!imgEl) return;
   imgEl.classList.add("img-ready");
@@ -942,31 +815,31 @@ function onMediaImgLoaded(imgEl) {
       if (imgEl.complete && imgEl.naturalWidth > 0) {
         mediaBox.style.backgroundImage = "none";
       }
-    }, 340);
+    }, 240);
   }
-  const variant = imgEl.dataset.drVariant || "card";
-  downscaleOversizedImageIfNeeded(imgEl, variant);
+}
+
+function onMediaImgError(imgEl) {
+  if (!imgEl) return;
+  imgEl.classList.add("img-ready");
+  const raw = imgEl.dataset.rawSrc || "";
+  if (raw && imgEl.dataset.fallbackTried !== "1" && imgEl.src !== raw) {
+    imgEl.dataset.fallbackTried = "1";
+    imgEl.src = raw;
+  }
 }
 
 function hydrateReadyImages(root = document) {
   const scope = root || document;
-  const imgs = scope.querySelectorAll("img.dr-fade-img, img[data-dr-variant]");
-  imgs.forEach(img => {
+  scope.querySelectorAll("img.dr-fade-img").forEach(img => {
+    img.classList.add("img-ready");
     if (img.complete && img.naturalWidth > 0) {
-      img.classList.add("img-ready");
       const mediaBox = img.closest(".product-media, .pdp-slide, .hero-motif");
       if (mediaBox && mediaBox.style.backgroundImage) {
         mediaBox.style.backgroundImage = "none";
       }
-      downscaleOversizedImageIfNeeded(img, img.dataset.drVariant || "card");
     }
   });
-  // Safety net: ensure no image stays stuck hidden if a mobile WebView drops an onload event
-  setTimeout(() => {
-    scope.querySelectorAll("img.dr-fade-img:not(.img-ready)").forEach(img => {
-      if (img.complete) img.classList.add("img-ready");
-    });
-  }, 1500);
 }
 
 /* ===== SPEED-AWARE ZERO-BLANK SOFT GLIDE REVEAL =====
@@ -1074,15 +947,11 @@ function renderMediaTag(src, altText = "Divine Ray Creation", withMuteBtn = fals
   }
 
   const optimizedSrc = optimizeCloudinaryImageUrl(clean, variant);
-  const cacheKey = `${optimizedSrc}|${variant}`;
-  const cachedBlob = _drDownscaledCache.get(cacheKey);
-  const finalSrc = cachedBlob || optimizedSrc;
-  const downscaledAttr = cachedBlob ? ` data-dr-downscaled="1"` : "";
   const priorityAttr = opts.highPriority ? ` fetchpriority="high"` : "";
   const loadAttr = isEager ? `loading="eager"${priorityAttr}` : `loading="lazy"`;
   const decodeAttr = isEager ? `decoding="auto"` : `decoding="async"`;
-  const fadeCls = variant === "thumb" ? "" : (cachedBlob ? ` class="dr-fade-img img-ready"` : ` class="dr-fade-img"`);
-  return `<img${fadeCls} src="${escapeHTML(finalSrc)}" data-orig-src="${escapeHTML(optimizedSrc)}" data-dr-variant="${escapeHTML(variant)}"${downscaledAttr} alt="${escapeHTML(altText)}" ${loadAttr} ${decodeAttr} onload="onMediaImgLoaded(this)" onerror="this.classList.add('img-ready')" />`;
+  const rawAttr = optimizedSrc !== clean ? ` data-raw-src="${escapeHTML(clean)}"` : "";
+  return `<img class="dr-fade-img img-ready" src="${escapeHTML(optimizedSrc)}"${rawAttr} alt="${escapeHTML(altText)}" ${loadAttr} ${decodeAttr} onload="onMediaImgLoaded(this)" onerror="onMediaImgError(this)" />`;
 }
 
 function renderProductMedia(prod, variant = "card", eager = false) {
@@ -5263,16 +5132,10 @@ function injectProAuthStyles() {
     .dr-upload-hud {
       bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
     }
-    /* Fallback soft image fade & speed-aware arrival glide */
+    /* Always show images immediately (never trapped at opacity: 0) + speed-aware arrival glide */
     .product-media img.dr-fade-img,
     .hero-motif img.dr-fade-img,
     .pdp-slide img.dr-fade-img {
-      opacity: 0;
-      transition: opacity 0.28s ease-out;
-    }
-    .product-media img.dr-fade-img.img-ready,
-    .hero-motif img.dr-fade-img.img-ready,
-    .pdp-slide img.dr-fade-img.img-ready {
       opacity: 1;
     }
     @keyframes drSoftGlide {

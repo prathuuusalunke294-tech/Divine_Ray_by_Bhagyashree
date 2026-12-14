@@ -2016,16 +2016,10 @@ footer a:hover { color: var(--gold-light); }
   padding-bottom: calc(0.65rem + env(safe-area-inset-bottom, 0px));
 }
 
-/* Soft image crossfade over instant blur backdrop (cached images hydrate immediately at opacity 1) */
+/* Images always render immediately at full visibility (never trapped at opacity: 0) */
 .product-media img.dr-fade-img,
 .hero-motif img.dr-fade-img,
 .pdp-slide img.dr-fade-img {
-  opacity: 1;
-  transition: opacity 0.28s ease-out;
-}
-.product-media img.dr-fade-img.img-ready,
-.hero-motif img.dr-fade-img.img-ready,
-.pdp-slide img.dr-fade-img.img-ready {
   opacity: 1;
 }
 
